@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import tomllib
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class RuntimeSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+
+    env: str = "development"
+    host: str = "127.0.0.1"
+    port: int = 8000
+    log_level: str = "INFO"
+    timezone: str = "America/Sao_Paulo"
+    config_path: str = "config/defaults.toml"
+    data_dir: str = "runtime/data"
+    export_dir: str = "runtime/exports"
+    log_dir: str = "runtime/logs"
+    scheduler_enabled: bool = True
+    scheduler_cron: str | None = None
+
+
+class AppSection(BaseModel):
+    project_name: str
+    default_timezone: str
+    lookback_hours: int = 48
+    min_score_to_keep: int = 7
+    max_results_per_source: int = 40
+    manual_top_limit: int = 10
+
+
+class SchedulerSection(BaseModel):
+    cron: str
+    priority_windows: list[str] = Field(default_factory=list)
+
+
+class SearchSection(BaseModel):
+    core_keywords: list[str] = Field(default_factory=list)
+    long_tail_keywords: list[str] = Field(default_factory=list)
+    synonyms: dict[str, list[str]] = Field(default_factory=dict)
+
+    @property
+    def all_keywords(self) -> list[str]:
+        return [*self.core_keywords, *self.long_tail_keywords]
+
+
+class FilterSection(BaseModel):
+    require_remote: bool = True
+    allow_hybrid: bool = False
+    remote_terms: list[str] = Field(default_factory=list)
+    remote_br_terms: list[str] = Field(default_factory=list)
+    brazil_context_terms: list[str] = Field(default_factory=list)
+    language_hints_pt: list[str] = Field(default_factory=list)
+    excluded_seniority_terms: list[str] = Field(default_factory=list)
+    negative_terms: list[str] = Field(default_factory=list)
+    preferred_seniority_terms: list[str] = Field(default_factory=list)
+
+
+class ScoreWeights(BaseModel):
+    recent_24h: int = 3
+    strategic_context: int = 2
+    remote_br: int = 2
+    target_seniority: int = 3
+    low_competition: int = 3
+
+
+class ScoreSection(BaseModel):
+    min_score: int = 7
+    freshness_hours: int = 24
+    preferred_companies: list[str] = Field(default_factory=list)
+    preferred_source_categories: list[str] = Field(default_factory=list)
+    low_competition_keywords: list[str] = Field(default_factory=list)
+    weights: ScoreWeights
+
+
+class SourceConfig(BaseModel):
+    name: str
+    label: str
+    category: str
+    company_type: str
+    strategic_relevance: str
+    enabled: bool = True
+    mode: str = "public"
+    supports_detail: bool = False
+
+
+class AppConfig(BaseModel):
+    app: AppSection
+    scheduler: SchedulerSection
+    search: SearchSection
+    filters: FilterSection
+    score: ScoreSection
+    sources: list[SourceConfig] = Field(default_factory=list)
+
+    def source_by_name(self, source_name: str) -> SourceConfig:
+        for source in self.sources:
+            if source.name == source_name:
+                return source
+        raise KeyError(f"Fonte nao encontrada: {source_name}")
+
+
+@lru_cache(maxsize=1)
+def get_runtime_settings() -> RuntimeSettings:
+    return RuntimeSettings()
+
+
+@lru_cache(maxsize=1)
+def get_app_config() -> AppConfig:
+    settings = get_runtime_settings()
+    config_path = Path(settings.config_path)
+    with config_path.open("rb") as file_pointer:
+        raw: dict[str, Any] = tomllib.load(file_pointer)
+
+    if settings.scheduler_cron:
+        raw.setdefault("scheduler", {})
+        raw["scheduler"]["cron"] = settings.scheduler_cron
+
+    return AppConfig.model_validate(raw)
+
+
+def ensure_runtime_directories() -> None:
+    settings = get_runtime_settings()
+    for path in [settings.data_dir, settings.export_dir, settings.log_dir]:
+        Path(path).mkdir(parents=True, exist_ok=True)
+

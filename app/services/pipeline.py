@@ -1,0 +1,178 @@
+from __future__ import annotations
+
+import threading
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+from app.collectors.registry import build_collectors
+from app.core.config import AppConfig, get_app_config
+from app.core.http import ResilientHttpClient
+from app.core.logging import get_logger
+from app.core.utils import now_in_timezone
+from app.domain.enums import RunStatus
+from app.domain.models import JobRecord, PipelineRun, RunCounts
+from app.repositories.sqlite import SQLiteRepository
+from app.services.exporter import ExcelExporter
+from app.services.filter_engine import FilterEngine
+from app.services.score_engine import ScoreEngine
+
+
+class PipelineService:
+    def __init__(self, repository: SQLiteRepository, app_config: AppConfig | None = None) -> None:
+        self.repository = repository
+        self.app_config = app_config or get_app_config()
+        self.http_client = ResilientHttpClient()
+        self.collectors = build_collectors(self.app_config, self.http_client)
+        self.collector_map = {collector.source_name: collector for collector in self.collectors}
+        self.filter_engine = FilterEngine(self.app_config)
+        self.score_engine = ScoreEngine(self.app_config)
+        self.exporter = ExcelExporter()
+        self.logger = get_logger("pipeline")
+        self._run_lock = threading.Lock()
+        self._active_run_id: str | None = None
+
+    def _priority_window(self, now: datetime) -> str | None:
+        current = now.strftime("%H:%M")
+        for window in self.app_config.scheduler.priority_windows:
+            start, end = window.split("-", maxsplit=1)
+            if start <= current <= end:
+                return window
+        return None
+
+    def _run_log_path(self, run_id: str) -> Path:
+        from app.core.config import get_runtime_settings
+
+        settings = get_runtime_settings()
+        log_dir = Path(settings.log_dir)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        return log_dir / f"{run_id}.log"
+
+    def _write_run_log(self, run_id: str, message: str) -> None:
+        timestamp = now_in_timezone(self.app_config.app.default_timezone).isoformat()
+        with self._run_log_path(run_id).open("a", encoding="utf-8") as handle:
+            handle.write(f"{timestamp} | {message}\n")
+
+    def is_running(self) -> bool:
+        return self._run_lock.locked()
+
+    def _resolve_search_terms(self, search_terms: list[str] | None = None) -> list[str]:
+        if search_terms:
+            cleaned = [term.strip() for term in search_terms if term.strip()]
+            if cleaned:
+                return cleaned
+        return self.repository.get_search_profile(self.app_config.search.all_keywords)
+
+    def run(self, trigger: str = "manual", *, run_id: str | None = None, search_terms: list[str] | None = None) -> PipelineRun:
+        if not self._run_lock.acquire(blocking=False):
+            raise RuntimeError("Ja existe uma coleta em andamento.")
+
+        self._active_run_id = run_id or uuid.uuid4().hex[:12]
+        started_at = now_in_timezone(self.app_config.app.default_timezone)
+        active_search_terms = self._resolve_search_terms(search_terms)
+        run = PipelineRun(
+            run_id=self._active_run_id,
+            trigger=trigger,
+            started_at=started_at,
+            priority_window=self._priority_window(started_at),
+            counts=RunCounts(),
+        )
+        self.repository.start_run(run)
+        self._write_run_log(run.run_id, f"Execucao iniciada por {trigger}.")
+        self._write_run_log(run.run_id, f"Termos ativos: {', '.join(active_search_terms)}")
+
+        status = RunStatus.SUCCESS
+        all_jobs: list[JobRecord] = []
+        seen_hashes: set[str] = set()
+
+        try:
+            for collector in self.collectors:
+                collector.set_search_terms(active_search_terms)
+                result = collector.collect()
+                self.repository.record_source_run(
+                    run_id=run.run_id,
+                    source_name=result.source_name,
+                    status=result.status.value,
+                    collected_count=result.collected_count,
+                    duration_ms=result.duration_ms,
+                    error_message=result.error_message,
+                )
+                run.counts.collected += result.collected_count
+                if result.error_message:
+                    self._write_run_log(run.run_id, f"{result.source_name}: {result.error_message}")
+                if result.status == RunStatus.PARTIAL:
+                    status = RunStatus.PARTIAL
+                if result.status == RunStatus.FAILED:
+                    status = RunStatus.PARTIAL if all_jobs else RunStatus.FAILED
+
+                for job in result.jobs:
+                    if job.job_hash in seen_hashes:
+                        run.counts.duplicate_hits += 1
+                        continue
+                    seen_hashes.add(job.job_hash)
+                    collector_impl = self.collector_map.get(job.source_name)
+                    if collector_impl and collector_impl.source_config.supports_detail:
+                        try:
+                            job = collector_impl.enrich(job)
+                        except Exception as exc:  # noqa: BLE001
+                            self._write_run_log(run.run_id, f"Erro ao enriquecer {job.job_hash}: {exc}")
+                    job.last_run_id = run.run_id
+                    all_jobs.append(self.filter_engine.apply(job))
+
+            run.counts.unique_jobs = len(all_jobs)
+
+            valid_jobs: list[JobRecord] = []
+            for job in all_jobs:
+                if job.is_valid:
+                    job = self.score_engine.score(job)
+                else:
+                    job.score = 0
+                if job.is_valid:
+                    valid_jobs.append(job)
+                    run.counts.valid_jobs += 1
+                else:
+                    run.counts.discarded_jobs += 1
+                self.repository.upsert_job(job)
+
+            exported_jobs = sorted(valid_jobs, key=lambda item: (-item.score, item.published_at or item.collected_at))
+            run.counts.exported_jobs = len(exported_jobs)
+            run.export_path = self.exporter.export(run, exported_jobs)
+            self._write_run_log(run.run_id, f"Excel salvo em {run.export_path}")
+        except Exception as exc:  # noqa: BLE001
+            status = RunStatus.FAILED
+            run.error_message = str(exc)
+            self._write_run_log(run.run_id, f"Falha fatal: {exc}")
+            raise
+        finally:
+            run.status = status
+            run.ended_at = now_in_timezone(self.app_config.app.default_timezone)
+            self.repository.finish_run(run)
+            self._write_run_log(run.run_id, f"Execucao concluida com status {run.status.value}.")
+            self._active_run_id = None
+            self._run_lock.release()
+
+        return run
+
+    def run_async(self, trigger: str = "manual", *, run_id: str | None = None, search_terms: list[str] | None = None) -> str:
+        planned_run_id = run_id or uuid.uuid4().hex[:12]
+
+        def target() -> None:
+            try:
+                self.run(trigger=trigger, run_id=planned_run_id, search_terms=search_terms)
+            except Exception as exc:  # noqa: BLE001
+                self.logger.exception("Falha na execucao assíncrona", extra={"context": str(exc)})
+
+        thread = threading.Thread(target=target, daemon=True)
+        thread.start()
+        return planned_run_id
+
+    def reprocess_existing(self, run_id: str | None = None) -> int:
+        jobs = self.repository.reprocess_candidates(run_id)
+        updated = 0
+        for job in jobs:
+            job = self.filter_engine.apply(job)
+            if job.is_valid:
+                job = self.score_engine.score(job)
+            self.repository.upsert_job(job)
+            updated += 1
+        return updated

@@ -1,0 +1,146 @@
+[app]
+project_name = "Buscador de Vagas Remotas"
+default_timezone = "America/Sao_Paulo"
+lookback_hours = 48
+min_score_to_keep = 7
+max_results_per_source = 40
+manual_top_limit = 10
+
+[scheduler]
+cron = "0 */2 * * *"
+priority_windows = ["07:00-09:00", "18:00-22:00"]
+
+[search]
+core_keywords = [
+  "Analista de Suporte",
+  "Suporte Tecnico",
+  "Service Desk",
+  "Help Desk",
+]
+long_tail_keywords = [
+  "Suporte a Sistemas",
+  "Suporte ERP",
+  "Suporte N2",
+  "Suporte N3",
+  "Suporte Aplicacional",
+  "Analista de Implantacao",
+  "Customer Success Tecnico",
+]
+
+[search.synonyms]
+"Analista de Suporte" = ["analista suporte", "analista de suporte tecnico", "suporte tecnico analista"]
+"Suporte Tecnico" = ["suporte técnico", "technical support", "it support", "tech support"]
+"Service Desk" = ["service desk analyst", "analista service desk", "analista de service desk"]
+"Help Desk" = ["helpdesk", "analista help desk"]
+"Suporte a Sistemas" = ["suporte sistemas", "analista de sistemas suporte"]
+"Suporte ERP" = ["erp support", "suporte sistema erp", "analista erp suporte"]
+"Suporte N2" = ["suporte nivel 2", "suporte nível 2", "analista n2", "support n2"]
+"Suporte N3" = ["suporte nivel 3", "suporte nível 3", "analista n3", "support n3"]
+"Suporte Aplicacional" = ["application support", "analista de suporte aplicacional"]
+"Analista de Implantacao" = ["analista de implantação", "implantacao de sistemas", "implantação de sistemas"]
+"Customer Success Tecnico" = ["customer success técnico", "technical customer success", "implementation specialist"]
+
+[filters]
+require_remote = true
+allow_hybrid = false
+remote_terms = ["remoto", "remote", "home office", "work from home", "100% remoto"]
+remote_br_terms = ["brasil", "brazil", "remoto brasil", "remote brazil", "sao paulo", "rio de janeiro", "minas gerais"]
+brazil_context_terms = ["brasil", "brazil", "portugues", "português", "sao paulo", "rio de janeiro", "curitiba", "bh", "clt", "pj"]
+language_hints_pt = ["vaga", "analista", "suporte", "atendimento", "responsabilidades", "requisitos", "desejavel", "desejável", "empresa"]
+excluded_seniority_terms = ["junior", "júnior", "trainee", "estagio", "estágio", "estagiario", "estagiário", "aprendiz"]
+negative_terms = ["call center", "sac", "atendimento receptivo"]
+preferred_seniority_terms = ["pleno", "sênior", "senior", "especialista", "coordenador", "lead", "lider", "líder"]
+
+[score]
+min_score = 7
+freshness_hours = 24
+preferred_companies = ["Robert Half", "Michael Page"]
+preferred_source_categories = ["startup", "tech", "consultoria"]
+low_competition_keywords = [
+  "suporte erp",
+  "suporte n2",
+  "suporte n3",
+  "suporte aplicacional",
+  "implantacao",
+  "implantação",
+  "customer success tecnico",
+  "customer success técnico",
+]
+
+[score.weights]
+recent_24h = 3
+strategic_context = 2
+remote_br = 2
+target_seniority = 3
+low_competition = 3
+
+[[sources]]
+name = "linkedin"
+label = "LinkedIn"
+category = "marketplace"
+company_type = "rede profissional"
+strategic_relevance = "alta"
+enabled = true
+mode = "public"
+supports_detail = true
+
+[[sources]]
+name = "geekhunter"
+label = "GeekHunter"
+category = "tech"
+company_type = "plataforma tech"
+strategic_relevance = "alta"
+enabled = true
+mode = "public"
+supports_detail = true
+
+[[sources]]
+name = "otta"
+label = "Otta / Welcome to the Jungle"
+category = "startup"
+company_type = "plataforma startup"
+strategic_relevance = "alta"
+enabled = true
+mode = "restricted"
+supports_detail = false
+
+[[sources]]
+name = "wellfound"
+label = "Wellfound"
+category = "startup"
+company_type = "plataforma startup"
+strategic_relevance = "alta"
+enabled = true
+mode = "restricted"
+supports_detail = false
+
+[[sources]]
+name = "remotar"
+label = "Remotar"
+category = "remote-first"
+company_type = "agregador remoto"
+strategic_relevance = "media"
+enabled = true
+mode = "public"
+supports_detail = false
+
+[[sources]]
+name = "roberthalf"
+label = "Robert Half"
+category = "consultoria"
+company_type = "consultoria"
+strategic_relevance = "alta"
+enabled = true
+mode = "public"
+supports_detail = true
+
+[[sources]]
+name = "michaelpage"
+label = "Michael Page"
+category = "consultoria"
+company_type = "consultoria"
+strategic_relevance = "alta"
+enabled = true
+mode = "public"
+supports_detail = true
+

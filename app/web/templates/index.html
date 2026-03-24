@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ project_name }}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">BV</span>
+        <div>
+          <p class="eyebrow">Operacao de vagas</p>
+          <h1>{{ project_name }}</h1>
+        </div>
+      </div>
+
+      <section class="panel compact search-panel">
+        <div class="panel-head">
+          <h2>Busca ativa</h2>
+          <span class="panel-caption">Editavel em tela</span>
+        </div>
+        <textarea id="searchProfileInput" class="search-profile-input" placeholder="Um termo por linha. Ex.: Analista de Suporte&#10;Service Desk&#10;Customer Success Tecnico">{% for keyword in saved_keywords %}{{ keyword }}{% if not loop.last %}
+{% endif %}{% endfor %}</textarea>
+        <p class="muted">Os termos digitados aqui podem ser usados na proxima coleta sem mexer no codigo.</p>
+        <div class="form-actions inline-actions">
+          <button id="saveProfileBtn" class="btn btn-secondary" type="button">Salvar dicionario</button>
+          <button id="resetProfileBtn" class="btn btn-ghost" type="button">Restaurar padrao</button>
+        </div>
+        <div class="keyword-cloud" id="defaultKeywordCloud">
+          {% for keyword in keywords %}
+          <button class="keyword-chip keyword-button" type="button" data-keyword="{{ keyword }}">{{ keyword }}</button>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel compact">
+        <p class="panel-label">Janela operacional</p>
+        <div class="window-list">
+          {% for window in priority_windows %}
+          <span class="pill pill-muted">{{ window }}</span>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel compact">
+        <p class="panel-label">Fontes rastreadas</p>
+        <div class="window-list">
+          {% for source in sources %}
+          <span class="pill {% if source.mode == 'restricted' %}pill-warn{% else %}pill-muted{% endif %}">
+            {{ source.label }}
+          </span>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel runs-panel">
+        <div class="panel-head">
+          <h2>Execucoes</h2>
+          <span id="runStatusDot" class="status-dot"></span>
+        </div>
+        <div id="runsList" class="runs-list">
+          <p class="muted">Carregando historico...</p>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Dashboard analitico e operacional</p>
+          <h2>Busque, veja tudo que entrou e refine manualmente sem perder a logica do motor.</h2>
+        </div>
+        <div class="toolbar">
+          <button id="runPipelineBtn" class="btn btn-primary">Rodar com busca ativa</button>
+          <button id="reprocessBtn" class="btn btn-secondary">Reprocessar base</button>
+          <a id="downloadExportBtn" class="btn btn-ghost" href="/api/export/latest">Baixar Excel</a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Leitura rapida</p>
+          <h3>O motor continua pontuando e sinalizando risco, mas voce agora decide o que quer explorar no front.</h3>
+        </div>
+        <div class="hero-meta">
+          <div class="meta-card">
+            <span class="meta-label">Top do dia</span>
+            <strong id="topDayCount">0</strong>
+          </div>
+          <div class="meta-card">
+            <span class="meta-label">Recem-publicadas</span>
+            <strong id="freshCount">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <section id="summaryGrid" class="summary-grid">
+        <article class="metric-card"><p>Total capturadas</p><strong id="metricCaptured">0</strong></article>
+        <article class="metric-card"><p>Aprovadas pelo motor</p><strong id="metricValid">0</strong></article>
+        <article class="metric-card"><p>Fora do criterio</p><strong id="metricDiscarded">0</strong></article>
+        <article class="metric-card"><p>Top opportunities</p><strong id="metricTop">0</strong></article>
+      </section>
+
+      <section class="analytics-grid">
+        <article class="panel chart-panel">
+          <div class="panel-head"><h2>Ranking principal</h2><span class="panel-caption">Top vagas por score</span></div>
+          <div id="topJobsList" class="stack-list"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-head"><h2>Distribuicao por fonte</h2><span class="panel-caption">Volume capturado</span></div>
+          <div id="sourceChart" class="bar-chart"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-head"><h2>Score medio por fonte</h2><span class="panel-caption">Qualidade da origem</span></div>
+          <div id="avgScoreChart" class="bar-chart"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-head"><h2>Evolucao diaria</h2><span class="panel-caption">Coletas dos ultimos 14 dias</span></div>
+          <div id="timelineChart" class="timeline-chart"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-head"><h2>Mapa de oportunidades</h2><span class="panel-caption">Calor por dia/hora</span></div>
+          <div id="heatmapChart" class="heatmap"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-head"><h2>Taxa de descarte</h2><span class="panel-caption">Efetividade do motor</span></div>
+          <div id="discardChart" class="bar-chart"></div>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <div class="workspace-main">
+          <section class="panel filters-panel">
+            <div class="panel-head">
+              <h2>Filtros manuais</h2>
+              <span class="panel-caption">Veja tudo, so aprovadas ou so fora do criterio</span>
+            </div>
+            <form id="filtersForm" class="filters-form">
+              <input type="text" name="search" placeholder="Buscar por cargo, empresa ou texto">
+              <select name="engine_state">
+                <option value="all">Tudo capturado</option>
+                <option value="approved">Aprovadas pelo motor</option>
+                <option value="excluded">Fora do criterio</option>
+              </select>
+              <select name="source">
+                <option value="">Todas as fontes</option>
+                {% for source in sources %}
+                <option value="{{ source.name }}">{{ source.label }}</option>
+                {% endfor %}
+              </select>
+              <input type="number" name="min_score" min="0" max="20" placeholder="Score minimo">
+              <select name="since_hours">
+                <option value="">Sem janela</option>
+                <option value="24">Ultimas 24h</option>
+                <option value="48">Ultimas 48h</option>
+                <option value="168">Ultimos 7 dias</option>
+              </select>
+              <select name="status">
+                <option value="">Todos os status de gestao</option>
+                <option value="nova">Nova</option>
+                <option value="em_analise">Em analise</option>
+                <option value="aplicada">Aplicada</option>
+                <option value="acompanhar">Acompanhar</option>
+                <option value="descartada">Descartada</option>
+              </select>
+              <select name="level">
+                <option value="">Todos os niveis</option>
+                <option value="pleno">Pleno</option>
+                <option value="senior">Senior</option>
+                <option value="especialista">Especialista</option>
+                <option value="coordenador">Coordenador</option>
+              </select>
+              <label class="toggle">
+                <input type="checkbox" name="remote_br">
+                <span>Somente remoto BR</span>
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Aplicar</button>
+                <button type="button" id="resetFiltersBtn" class="btn btn-ghost">Limpar</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel table-panel">
+            <div class="panel-head">
+              <h2>Tabela operacional</h2>
+              <div class="table-actions">
+                <select id="sortSelect">
+                  <option value="score_desc">Ordenar por score</option>
+                  <option value="recent_desc">Mais recentes</option>
+                  <option value="company_asc">Empresa A-Z</option>
+                </select>
+                <span id="tableMeta" class="panel-caption">0 resultados</span>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cargo</th>
+                    <th>Empresa</th>
+                    <th>Motor</th>
+                    <th>Score</th>
+                    <th>Publicado</th>
+                    <th>Gestao</th>
+                  </tr>
+                </thead>
+                <tbody id="jobsTableBody">
+                  <tr><td colspan="6" class="table-empty">Carregando vagas...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <button id="prevPageBtn" class="btn btn-ghost">Anterior</button>
+              <span id="pageLabel">Pagina 1</span>
+              <button id="nextPageBtn" class="btn btn-ghost">Proxima</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="workspace-side">
+          <section class="panel detail-panel">
+            <div class="panel-head"><h2>Detalhes da vaga</h2><span class="panel-caption">Score, filtro e gestao manual</span></div>
+            <div id="jobDetail" class="job-detail empty-state">
+              Selecione uma vaga para ver justificativa, metadados e atualizar o status.
+            </div>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/js/dashboard.js"></script>
+</body>
+</html>
