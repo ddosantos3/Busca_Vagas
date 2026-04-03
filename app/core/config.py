@@ -21,7 +21,7 @@ class RuntimeSettings(BaseSettings):
     data_dir: str = "runtime/data"
     export_dir: str = "runtime/exports"
     log_dir: str = "runtime/logs"
-    scheduler_enabled: bool = True
+    scheduler_enabled: bool = False
     scheduler_cron: str | None = None
 
 
@@ -127,4 +127,3 @@ def ensure_runtime_directories() -> None:
     settings = get_runtime_settings()
     for path in [settings.data_dir, settings.export_dir, settings.log_dir]:
         Path(path).mkdir(parents=True, exist_ok=True)
-

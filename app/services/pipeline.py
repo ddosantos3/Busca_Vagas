@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import threading
 import uuid
 from datetime import datetime
@@ -63,13 +64,29 @@ class PipelineService:
                 return cleaned
         return self.repository.get_search_profile(self.app_config.search.all_keywords)
 
-    def run(self, trigger: str = "manual", *, run_id: str | None = None, search_terms: list[str] | None = None) -> PipelineRun:
+    def _resolve_source_names(self, source_names: list[str] | None = None) -> list[str]:
+        if source_names:
+            cleaned = [name.strip() for name in source_names if name and name.strip()]
+            if cleaned:
+                return cleaned
+        return [collector.source_name for collector in self.collectors]
+
+    def run(
+        self,
+        trigger: str = "manual",
+        *,
+        run_id: str | None = None,
+        search_terms: list[str] | None = None,
+        source_names: list[str] | None = None,
+        apply_analysis: bool = False,
+    ) -> PipelineRun:
         if not self._run_lock.acquire(blocking=False):
             raise RuntimeError("Ja existe uma coleta em andamento.")
 
         self._active_run_id = run_id or uuid.uuid4().hex[:12]
         started_at = now_in_timezone(self.app_config.app.default_timezone)
         active_search_terms = self._resolve_search_terms(search_terms)
+        active_source_names = self._resolve_source_names(source_names)
         run = PipelineRun(
             run_id=self._active_run_id,
             trigger=trigger,
@@ -80,15 +97,26 @@ class PipelineService:
         self.repository.start_run(run)
         self._write_run_log(run.run_id, f"Execucao iniciada por {trigger}.")
         self._write_run_log(run.run_id, f"Termos ativos: {', '.join(active_search_terms)}")
+        self._write_run_log(run.run_id, f"Fontes ativas: {', '.join(active_source_names)}")
 
         status = RunStatus.SUCCESS
         all_jobs: list[JobRecord] = []
         seen_hashes: set[str] = set()
+        selected_collectors = [collector for collector in self.collectors if collector.source_name in active_source_names]
+        source_result_map: dict[str, dict] = {}
 
         try:
-            for collector in self.collectors:
+            for collector in selected_collectors:
                 collector.set_search_terms(active_search_terms)
-                result = collector.collect()
+
+            with ThreadPoolExecutor(max_workers=max(1, min(4, len(selected_collectors)))) as executor:
+                future_map = {executor.submit(collector.collect): collector for collector in selected_collectors}
+                ordered_results = []
+                for future in as_completed(future_map):
+                    ordered_results.append(future.result())
+
+            for collector in selected_collectors:
+                result = next(item for item in ordered_results if item.source_name == collector.source_name)
                 self.repository.record_source_run(
                     run_id=run.run_id,
                     source_name=result.source_name,
@@ -98,6 +126,15 @@ class PipelineService:
                     error_message=result.error_message,
                 )
                 run.counts.collected += result.collected_count
+                source_result_map[result.source_name] = {
+                    "source_name": result.source_name,
+                    "source_label": collector.source_config.label,
+                    "status": result.status.value,
+                    "collected_count": result.collected_count,
+                    "returned_count": 0,
+                    "duration_ms": result.duration_ms,
+                    "error_message": result.error_message,
+                }
                 if result.error_message:
                     self._write_run_log(run.run_id, f"{result.source_name}: {result.error_message}")
                 if result.status == RunStatus.PARTIAL:
@@ -111,30 +148,41 @@ class PipelineService:
                         continue
                     seen_hashes.add(job.job_hash)
                     collector_impl = self.collector_map.get(job.source_name)
-                    if collector_impl and collector_impl.source_config.supports_detail:
+                    if apply_analysis and collector_impl and collector_impl.source_config.supports_detail:
                         try:
                             job = collector_impl.enrich(job)
                         except Exception as exc:  # noqa: BLE001
                             self._write_run_log(run.run_id, f"Erro ao enriquecer {job.job_hash}: {exc}")
                     job.last_run_id = run.run_id
-                    all_jobs.append(self.filter_engine.apply(job))
+                    job.keywords_matched = list(active_search_terms)
+                    if apply_analysis:
+                        job = self.filter_engine.apply(job)
+                    else:
+                        job.is_valid = True
+                        job.score = 0
+                        job.score_summary = ""
+                        job.score_breakdown = []
+                        job.filter_reasons = []
+                        job.discard_reason = None
+                    all_jobs.append(job)
+                    source_result_map[result.source_name]["returned_count"] += 1
 
             run.counts.unique_jobs = len(all_jobs)
 
-            valid_jobs: list[JobRecord] = []
+            matched_jobs: list[JobRecord] = []
             for job in all_jobs:
-                if job.is_valid:
+                if apply_analysis and job.is_valid:
                     job = self.score_engine.score(job)
-                else:
+                elif not apply_analysis:
                     job.score = 0
                 if job.is_valid:
-                    valid_jobs.append(job)
+                    matched_jobs.append(job)
                     run.counts.valid_jobs += 1
                 else:
                     run.counts.discarded_jobs += 1
                 self.repository.upsert_job(job)
 
-            exported_jobs = sorted(valid_jobs, key=lambda item: (-item.score, item.published_at or item.collected_at))
+            exported_jobs = sorted(matched_jobs, key=lambda item: (item.published_at or item.collected_at), reverse=True)
             run.counts.exported_jobs = len(exported_jobs)
             run.export_path = self.exporter.export(run, exported_jobs)
             self._write_run_log(run.run_id, f"Excel salvo em {run.export_path}")
@@ -151,14 +199,29 @@ class PipelineService:
             self._active_run_id = None
             self._run_lock.release()
 
+        run.source_results = [source_result_map[name] for name in active_source_names if name in source_result_map]
         return run
 
-    def run_async(self, trigger: str = "manual", *, run_id: str | None = None, search_terms: list[str] | None = None) -> str:
+    def run_async(
+        self,
+        trigger: str = "manual",
+        *,
+        run_id: str | None = None,
+        search_terms: list[str] | None = None,
+        source_names: list[str] | None = None,
+        apply_analysis: bool = False,
+    ) -> str:
         planned_run_id = run_id or uuid.uuid4().hex[:12]
 
         def target() -> None:
             try:
-                self.run(trigger=trigger, run_id=planned_run_id, search_terms=search_terms)
+                self.run(
+                    trigger=trigger,
+                    run_id=planned_run_id,
+                    search_terms=search_terms,
+                    source_names=source_names,
+                    apply_analysis=apply_analysis,
+                )
             except Exception as exc:  # noqa: BLE001
                 self.logger.exception("Falha na execucao assíncrona", extra={"context": str(exc)})
 

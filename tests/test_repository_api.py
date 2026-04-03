@@ -11,6 +11,8 @@ from app.collectors.base import BaseCollector
 from app.core.config import get_app_config
 from app.core.http import ResilientHttpClient
 from app.core.utils import now_in_timezone
+from app.domain.enums import RunStatus
+from app.domain.models import PipelineRun, RunCounts
 from app.repositories.sqlite import SQLiteRepository
 from app.services.analytics import AnalyticsService
 
@@ -23,11 +25,50 @@ class DummyCollector(BaseCollector):
 
 
 class PipelineStub:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, object]] = []
+
     def is_running(self) -> bool:
         return False
 
-    def run_async(self, trigger: str = "manual") -> str:
-        return "stub-run"
+    def run(
+        self,
+        trigger: str = "manual",
+        *,
+        run_id: str | None = None,
+        search_terms: list[str] | None = None,
+        source_names: list[str] | None = None,
+        apply_analysis: bool = False,
+    ) -> PipelineRun:
+        self.calls.append(
+            {
+                "trigger": trigger,
+                "run_id": run_id,
+                "search_terms": search_terms,
+                "source_names": source_names,
+                "apply_analysis": apply_analysis,
+            }
+        )
+        resolved_run_id = run_id or "stub-run"
+        return PipelineRun(
+            run_id=resolved_run_id,
+            trigger=trigger,
+            started_at=now_in_timezone(get_app_config().app.default_timezone),
+            ended_at=now_in_timezone(get_app_config().app.default_timezone),
+            status=RunStatus.SUCCESS,
+            counts=RunCounts(collected=1, unique_jobs=1, valid_jobs=1, exported_jobs=1),
+            source_results=[
+                {
+                    "source_name": "linkedin",
+                    "source_label": "LinkedIn",
+                    "status": "success",
+                    "collected_count": 1,
+                    "returned_count": 1,
+                    "duration_ms": 123,
+                    "error_message": None,
+                }
+            ],
+        )
 
     def reprocess_existing(self, run_id: str | None = None) -> int:
         return 1
@@ -126,3 +167,43 @@ def test_search_profile_roundtrip_and_engine_scope(tmp_path: Path) -> None:
     excluded = client.get("/api/jobs?engine_state=excluded")
     assert approved.json()["total"] == 1
     assert excluded.json()["total"] == 1
+
+
+def test_pipeline_run_uses_manual_query_and_selected_sources(tmp_path: Path) -> None:
+    repository = SQLiteRepository(db_path=str(tmp_path / "test.db"))
+    seed_job(repository)
+    config = get_app_config()
+    pipeline = PipelineStub()
+
+    app = FastAPI()
+    app.state.services = {
+        "config": config,
+        "repository": repository,
+        "pipeline": pipeline,
+        "analytics": AnalyticsService(repository),
+    }
+    app.include_router(router)
+
+    client = TestClient(app)
+    response = client.post(
+        "/api/pipeline/run",
+        json={"query": "Analista de Suporte, Service Desk", "sources": ["linkedin", "geekhunter"]},
+    )
+
+    assert response.status_code == 200
+    assert pipeline.calls[0]["search_terms"] == ["Analista de Suporte", "Service Desk"]
+    assert pipeline.calls[0]["source_names"] == ["linkedin", "geekhunter"]
+    assert pipeline.calls[0]["apply_analysis"] is False
+
+    payload = response.json()
+    assert payload["completed"] is True
+    assert payload["run_id"] == "stub-run"
+    assert payload["source_results"][0]["source_name"] == "linkedin"
+
+    controls = repository.get_dashboard_search_controls("", config.sources and [source.name for source in config.sources if source.enabled] or [])
+    assert controls["query"] == "Analista de Suporte, Service Desk"
+    assert controls["sources"] == ["linkedin", "geekhunter"]
+    assert controls["last_run_id"] == "stub-run"
+
+    invalid = client.post("/api/pipeline/run", json={"query": "Analista de Suporte", "sources": []})
+    assert invalid.status_code == 422

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -21,6 +22,8 @@ class SearchProfilePayload(BaseModel):
 
 
 class RunPipelinePayload(BaseModel):
+    query: str | None = None
+    sources: list[str] | None = None
     keywords: list[str] | None = None
     persist_profile: bool = False
 
@@ -29,11 +32,50 @@ def _services(request: Request):
     return request.app.state.services
 
 
+def _parse_query_terms(query: str | None) -> list[str]:
+    if not query:
+        return []
+    return [term.strip() for term in re.split(r"[\r\n,;]+", query) if term.strip()]
+
+
+def _normalize_sources(request: Request, source_names: list[str] | None) -> list[str]:
+    config = _services(request)["config"]
+    enabled_sources = {source.name for source in config.sources if source.enabled}
+    if source_names is None:
+        return [source.name for source in config.sources if source.enabled]
+    cleaned = [str(item).strip() for item in source_names if str(item).strip()]
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Selecione ao menos uma fonte para a coleta.",
+        )
+    invalid_sources = sorted({item for item in cleaned if item not in enabled_sources})
+    if invalid_sources:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Fonte invalida informada: {', '.join(invalid_sources)}.",
+        )
+    return cleaned
+
+
+def _source_label_map(request: Request) -> dict[str, str]:
+    config = _services(request)["config"]
+    return {source.name: source.label for source in config.sources}
+
+
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
     services = _services(request)
     config = services["config"]
     repository = services["repository"]
+    css_asset = Path("app/web/static/css/app.css")
+    js_asset = Path("app/web/static/js/dashboard.js")
+    default_sources = [source.name for source in config.sources if source.enabled]
+    saved_controls = repository.get_dashboard_search_controls(
+        default_query=config.search.core_keywords[0] if config.search.core_keywords else "",
+        default_sources=default_sources,
+    )
+    selected_sources = [source for source in saved_controls["sources"] if source in default_sources] or default_sources
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -41,9 +83,13 @@ def dashboard(request: Request):
             "request": request,
             "project_name": config.app.project_name,
             "sources": [source.model_dump() for source in config.sources],
-            "keywords": config.search.all_keywords,
-            "saved_keywords": repository.get_search_profile(config.search.all_keywords),
-            "priority_windows": config.scheduler.priority_windows,
+            "search_query": saved_controls["query"],
+            "selected_sources": selected_sources,
+            "last_run_id": saved_controls["last_run_id"],
+            "assets": {
+                "css_version": str(css_asset.stat().st_mtime_ns),
+                "js_version": str(js_asset.stat().st_mtime_ns),
+            },
         },
     )
 
@@ -62,6 +108,7 @@ def summary(request: Request):
 @router.get("/api/jobs")
 def list_jobs(
     request: Request,
+    run_id: str | None = None,
     search: str | None = None,
     source: str | None = None,
     min_score: int | None = Query(default=None, ge=0),
@@ -74,10 +121,11 @@ def list_jobs(
     engine_state: str | None = Query(default=None, pattern="^(all|approved|excluded)$"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=200),
-    sort: str = Query(default="score_desc"),
+    sort: str = Query(default="recent_desc"),
 ):
     repository = _services(request)["repository"]
     jobs, total = repository.list_jobs(
+        run_id=run_id,
         search=search,
         source=source,
         min_score=min_score,
@@ -102,10 +150,23 @@ def list_jobs(
 
 @router.get("/api/jobs/{job_hash}")
 def get_job(request: Request, job_hash: str):
-    repository = _services(request)["repository"]
+    services = _services(request)
+    repository = services["repository"]
     job = repository.get_job(job_hash)
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vaga nao encontrada.")
+    pipeline = services["pipeline"]
+    collector_map = getattr(pipeline, "collector_map", {})
+    collector_impl = collector_map.get(job.source_name) if collector_map else None
+    needs_enrichment = collector_impl and collector_impl.source_config.supports_detail and (
+        not job.description_text or not job.company_domain
+    )
+    if needs_enrichment:
+        try:
+            job = collector_impl.enrich(job)
+            repository.upsert_job(job)
+        except Exception:
+            pass
     return job.model_dump(mode="json")
 
 
@@ -127,7 +188,16 @@ def list_runs(request: Request):
 @router.get("/api/runs/{run_id}/sources")
 def list_source_runs(request: Request, run_id: str):
     repository = _services(request)["repository"]
-    return repository.list_source_runs(run_id)
+    source_labels = _source_label_map(request)
+    items = []
+    for item in repository.list_source_runs(run_id):
+        items.append(
+            {
+                **item,
+                "source_label": source_labels.get(item["source_name"], item["source_name"]),
+            }
+        )
+    return items
 
 
 @router.get("/api/preferences/search-profile")
@@ -149,17 +219,46 @@ def save_search_profile(request: Request, payload: SearchProfilePayload):
     return {"keywords": saved}
 
 
-@router.post("/api/pipeline/run", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/api/pipeline/run")
 def trigger_run(request: Request, payload: RunPipelinePayload | None = None):
-    pipeline = _services(request)["pipeline"]
-    repository = _services(request)["repository"]
+    services = _services(request)
+    pipeline = services["pipeline"]
+    repository = services["repository"]
     if pipeline.is_running():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ja existe uma coleta em andamento.")
-    keywords = payload.keywords if payload else None
+    manual_query = payload.query.strip() if payload and payload.query else ""
+    keywords = _parse_query_terms(manual_query) if manual_query else (payload.keywords if payload else None)
+    selected_sources = _normalize_sources(request, payload.sources if payload else None)
+    if payload and payload.query is not None and not keywords:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Digite a vaga que deseja buscar antes de iniciar a coleta.",
+        )
     if payload and payload.persist_profile and keywords is not None:
         repository.save_search_profile(keywords)
-    run_id = pipeline.run_async(trigger="manual", search_terms=keywords)
-    return {"run_id": run_id, "status": "scheduled"}
+    run = pipeline.run(
+        trigger="manual",
+        search_terms=keywords,
+        source_names=selected_sources,
+        apply_analysis=False,
+    )
+    if manual_query:
+        repository.save_dashboard_search_controls(manual_query, selected_sources, last_run_id=run.run_id)
+    jobs, total = repository.list_jobs(run_id=run.run_id, page=1, page_size=200, sort="recent_desc")
+    return {
+        "run_id": run.run_id,
+        "status": run.status.value,
+        "completed": True,
+        "started_at": run.started_at,
+        "ended_at": run.ended_at,
+        "counts": run.counts.model_dump(),
+        "total": total,
+        "items": [job.model_dump(mode="json") for job in jobs],
+        "search_terms": keywords,
+        "query": manual_query,
+        "sources": selected_sources,
+        "source_results": run.source_results,
+    }
 
 
 @router.post("/api/pipeline/reprocess")

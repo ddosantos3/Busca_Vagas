@@ -7,15 +7,15 @@ Sistema profissional em Python para captação, filtragem, pontuação, prioriza
 O objetivo do projeto é reduzir garimpo manual e entregar uma visão acionável das melhores vagas remotas para suporte técnico, com:
 
 - coleta automatizada em múltiplas fontes
-- dicionário de busca editável em tela
+- busca manual digitavel em tela com filtros logo abaixo da busca
 - filtros configuráveis por arquivo
-- motor de score explicável
+- retorno imediato dos resultados da busca
 - deduplicação robusta
 - persistência local confiável
 - exportação Excel
-- dashboard analítico e operacional
+- dashboard operacional focado em leitura e triagem
 - histórico de execuções
-- scheduler recorrente
+- execução manual sob demanda
 - base pronta para produção local
 
 ## 2. Arquitetura proposta
@@ -44,13 +44,13 @@ Foi adotada uma arquitetura Python-first full web, porque o ambiente local dispo
 
 ## 3. Decisão arquitetural por camada
 
-- Frontend: dashboard premium responsivo, com filtros, ranking, heatmap, tabela operacional, detalhes da vaga e gestão de status.
+- Frontend: dashboard premium responsivo, com bloco de busca no topo, filtros manuais integrados, tabela operacional e detalhes essenciais da vaga.
 - Backend: API REST local, orquestração do pipeline e exposição de dados analíticos.
 - Dados: schema SQLite com `jobs`, `pipeline_runs` e `source_runs`.
 - Segurança: falhas controladas por fonte, sem burlar autenticação ou bloqueios técnicos.
 - Integrações: coletores isolados por origem, com modo público ou restrito.
-- Plataforma/DevOps: execução local simples, scheduler embarcado, logs e exports em `runtime/`.
-- QA/Confiabilidade: testes para filtro, score e smoke da API; persistência idempotente por hash.
+- Plataforma/DevOps: execução local simples, modo manual por padrão, logs e exports em `runtime/`.
+- QA/Confiabilidade: testes de API e fluxo de busca manual; persistência idempotente por hash.
 - Observabilidade/Performance: logs consistentes, histórico por execução, métricas resumidas e export por rodada.
 - Design System: tokens visuais, cards, painéis, contraste e layout responsivo com linguagem de produto sério.
 
@@ -180,41 +180,27 @@ Filtros implementados:
 
 ### Interação manual no front
 
-Além das regras técnicas, o usuário agora pode:
+O fluxo atual do dashboard é manual e imediato:
 
-- editar os termos de busca diretamente no dashboard
-- salvar um dicionário personalizado sem alterar arquivos
-- rodar coleta usando os termos digitados em tela
-- alternar a visualização entre:
-  - tudo capturado
-  - aprovadas pelo motor
-  - fora do critério
+- o usuário digita a vaga desejada no bloco principal do topo
+- dispara a busca na hora, sem agendamento
+- a busca consulta as fontes habilitadas na configuração atual
+- recebe apenas as vagas relacionadas ao termo pesquisado
+- refina o conjunto retornado com filtros manuais logo abaixo do campo de busca
 
-Ou seja, o motor continua avaliando, mas o front não fica mais preso ao recorte rígido padrão.
+## 8. Estratégia da busca atual
 
-## 8. Estratégia de score
+O produto está operando em modo de busca manual sob demanda.
 
-Score configurável com explicação por vaga.
+### Comportamento atual
 
-### Regras implementadas
-
-- menos de 24h: `+3`
-- empresa ou fonte estratégica: `+2`
-- remoto BR: `+2`
-- pleno/sênior/especialista/coordenador/lead: `+3`
-- baixa concorrência ou nicho aderente: `+3`
-
-### Persistência do score
-
-Cada vaga salva:
-
-- score final
-- breakdown detalhado
-- resumo legível
-
-### Critério de corte
-
-- score mínimo configurado: `7`
+- a coleta roda de forma síncrona ao clicar em `Iniciar busca`
+- o backend persiste os resultados da rodada no SQLite
+- a interface mostra somente a execução mais recente da busca ativa
+- as fontes habilitadas são consultadas em paralelo para reduzir tempo de espera
+- os detalhes completos da vaga são enriquecidos sob demanda ao abrir o painel lateral
+- score e validação técnica deixaram de participar do fluxo manual principal
+- ainda existe exportação Excel da última execução
 
 ## 9. Persistência e Excel
 
@@ -237,30 +223,20 @@ Cada rodada gera um arquivo `.xlsx` em `runtime/exports/` com:
 
 O dashboard cobre:
 
-- visão geral de volume
-- ranking principal
-- busca ativa editável em tela
-- filtros operacionais
+- busca ativa digitável em tela
+- filtros manuais logo abaixo do campo de busca
+- faixa compacta com quantidade de resultados, fontes consultadas e última atualização
 - tabela com paginação
-- filtro manual de escopo do motor
-- score médio por fonte
-- distribuição por fonte
-- evolução diária
-- heatmap de oportunidades recentes
-- taxa de descarte
-- detalhe da vaga
-- atualização de status
-- observação manual
+- detalhe da vaga com dados essenciais
+- link direto para abrir a vaga no site real
+- feedback compacto da última busca
 - download do último Excel
 
 ## 11. Scheduler e operação
 
-- scheduler padrão: a cada 2 horas
-- janelas prioritárias destacadas:
-  - `07:00-09:00`
-  - `18:00-22:00`
-
-O cron é configurável por `.env`.
+- o fluxo padrão agora é manual e sob demanda
+- nenhuma busca automática é iniciada ao subir a aplicação
+- o scheduler permanece apenas como capacidade futura e está desabilitado por padrão no `.env`
 
 ## 12. Como rodar
 
@@ -276,16 +252,24 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
+### Subir aplicação por duplo clique no Windows
+
+Você também pode usar o arquivo [`iniciar_app.bat`](iniciar_app.bat).
+
+- ele abre uma janela do PowerShell automaticamente
+- usa a Python da `.venv`
+- executa `uvicorn app.main:app --reload`
+
 Abra:
 
 - `http://127.0.0.1:8000`
 
 ### Como usar a busca ativa
 
-1. Digite um termo por linha no painel `Busca ativa`.
-2. Clique em `Salvar dicionário` se quiser persistir a lista.
-3. Clique em `Rodar com busca ativa` para disparar a coleta usando os termos atuais.
-4. Use o filtro `Tudo capturado / Aprovadas pelo motor / Fora do critério` para explorar o resultado manualmente.
+1. Digite a vaga desejada no bloco superior de busca.
+2. Clique em `Iniciar busca` para executar a busca imediatamente.
+3. Use os filtros manuais logo abaixo da busca para refinar somente os resultados da busca atual.
+4. Abra a vaga pelo botao no painel de detalhes quando quiser validar a oportunidade na origem.
 
 ### Rodar testes
 
@@ -312,18 +296,18 @@ Principais variáveis:
 
 - camada de repositório isolada
 - deduplicação por hash
-- filtros e score desacoplados
+- busca manual síncrona com retorno imediato
 - histórico de execução
 - export Excel
 - testes críticos
 - logs em arquivo
-- scheduler interno
+- scheduler desabilitado por padrão
 - API de saúde
 
 ### Testes implementados
 
-- filtro aceita vaga aderente
-- score aplica bônus esperados
+- busca manual usa query e respeita as fontes habilitadas na configuracao
+- endpoints de jobs respeitam persistência e filtros
 - smoke da API com item persistido
 
 ## 15. Segurança, compliance e riscos
@@ -353,7 +337,6 @@ Este README já documenta:
 - limitações
 - fontes
 - filtros
-- score
 - operação
 - critérios de qualidade
 

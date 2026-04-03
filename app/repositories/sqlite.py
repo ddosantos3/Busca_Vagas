@@ -256,6 +256,7 @@ class SQLiteRepository:
     def list_jobs(
         self,
         *,
+        run_id: str | None = None,
         search: str | None = None,
         source: str | None = None,
         min_score: int | None = None,
@@ -272,6 +273,9 @@ class SQLiteRepository:
     ) -> tuple[list[JobRecord], int]:
         conditions: list[str] = []
         params: list[Any] = []
+        if run_id:
+            conditions.append("last_run_id = ?")
+            params.append(run_id)
         if search:
             conditions.append("(title LIKE ? OR company_name LIKE ? OR description_summary LIKE ?)")
             needle = f"%{search}%"
@@ -310,6 +314,7 @@ class SQLiteRepository:
             "score_desc": "score DESC, datetime(published_at) DESC",
             "recent_desc": "datetime(published_at) DESC, score DESC",
             "company_asc": "company_name ASC, score DESC",
+            "source_asc": "source_label ASC, datetime(published_at) DESC",
         }
         order_clause = sort_map.get(sort, sort_map["score_desc"])
         offset = (page - 1) * page_size
@@ -444,6 +449,42 @@ class SQLiteRepository:
             )
             connection.commit()
         return cleaned
+
+    def get_dashboard_search_controls(self, default_query: str, default_sources: list[str]) -> dict[str, Any]:
+        with self._connect() as connection:
+            row = connection.execute("SELECT value_json FROM app_settings WHERE key = 'dashboard_search_controls'").fetchone()
+        if not row:
+            return {"query": default_query, "sources": default_sources, "last_run_id": None}
+        payload = json.loads(row["value_json"] or "{}")
+        query = str(payload.get("query") or "").strip() or default_query
+        sources = [str(item).strip() for item in payload.get("sources", []) if str(item).strip()]
+        return {
+            "query": query,
+            "sources": sources or default_sources,
+            "last_run_id": str(payload.get("last_run_id") or "").strip() or None,
+        }
+
+    def save_dashboard_search_controls(self, query: str, sources: list[str], last_run_id: str | None = None) -> dict[str, Any]:
+        cleaned_query = str(query or "").strip()
+        cleaned_sources = [str(item).strip() for item in sources if str(item).strip()]
+        payload = {
+            "query": cleaned_query,
+            "sources": cleaned_sources,
+            "last_run_id": str(last_run_id or "").strip() or None,
+        }
+        with self._write_lock, self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO app_settings (key, value_json, updated_at)
+                VALUES ('dashboard_search_controls', ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (json.dumps(payload, ensure_ascii=False),),
+            )
+            connection.commit()
+        return payload
 
     def get_dashboard_summary(self, top_limit: int = 10) -> DashboardSummary:
         with self._connect() as connection:

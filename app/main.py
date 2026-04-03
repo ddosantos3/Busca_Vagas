@@ -23,7 +23,6 @@ async def lifespan(app: FastAPI):
     pipeline = PipelineService(repository, config)
     analytics = AnalyticsService(repository)
     scheduler = SchedulerService(pipeline)
-    scheduler.start()
     app.state.services = {
         "config": config,
         "repository": repository,
@@ -39,4 +38,3 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Buscador de Vagas Remotas", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="app/web/static"), name="static")
 app.include_router(router)
-

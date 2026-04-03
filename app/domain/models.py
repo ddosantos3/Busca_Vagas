@@ -88,6 +88,7 @@ class PipelineRun(BaseModel):
     export_path: str | None = None
     error_message: str | None = None
     counts: RunCounts = Field(default_factory=RunCounts)
+    source_results: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class DashboardSummary(BaseModel):
