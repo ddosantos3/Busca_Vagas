@@ -1,0 +1,51 @@
+{% extends "career_base.html" %}
+{% set heading = "Configuracao de busca" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Nova busca por perfil</h2></div>
+  <form class="career-form" method="post" action="/career/job-search-config">
+    <select name="profile_id" required>
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <input name="name" placeholder="Nome da busca" required>
+    <textarea name="keywords" placeholder="Palavras-chave"></textarea>
+    <textarea name="desired_roles" placeholder="Cargos desejados"></textarea>
+    <input name="location" placeholder="Localizacao">
+    <input name="work_model" placeholder="Remoto, hibrido ou presencial">
+    <input name="seniority" placeholder="Senioridade">
+    <input name="contract_type" placeholder="Tipo de contrato">
+    <input name="salary_range" placeholder="Faixa salarial">
+    <textarea name="sources" placeholder="Fontes de busca"></textarea>
+    <textarea name="target_companies" placeholder="Empresas-alvo"></textarea>
+    <textarea name="blocked_companies" placeholder="Empresas bloqueadas"></textarea>
+    <textarea name="required_technologies" placeholder="Tecnologias obrigatorias"></textarea>
+    <textarea name="desired_technologies" placeholder="Tecnologias desejaveis"></textarea>
+    <textarea name="required_words" placeholder="Palavras obrigatorias"></textarea>
+    <textarea name="excluded_words" placeholder="Palavras de exclusao"></textarea>
+    <input name="max_results" type="number" value="50" min="1">
+    <input name="search_period_days" type="number" value="7" min="1">
+    <input name="frequency" placeholder="Frequencia">
+    <input name="min_score_to_show" type="number" value="50" min="0" max="100">
+    <input name="min_score_for_ai" type="number" value="70" min="0" max="100">
+    <input type="hidden" name="is_active" value="0">
+    <label class="toggle"><input type="checkbox" name="is_active" value="1" checked><span>Busca ativa</span></label>
+    <button class="btn btn-primary" type="submit">Salvar busca</button>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Buscas configuradas</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nome</th><th>Perfil</th><th>Score IA</th><th>Frequencia</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for config in configs %}
+        <tr><td>{{ config.name }}</td><td>{{ config.profile_name }}</td><td>{{ config.min_score_for_ai }}</td><td>{{ config.frequency or "" }}</td><td>{{ "Ativa" if config.is_active else "Inativa" }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" class="table-empty">Nenhuma busca configurada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "career_base.html" %}
+{% set heading = "Estrategia de conteudo" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Configurar estrategia</h2></div>
+  <form class="career-form" method="post" action="/career/content-strategy/config">
+    <select name="profile_id" required>
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <input name="content_goal" placeholder="Objetivo do conteudo" value="{{ content_strategy.content_goal or '' }}">
+    <input name="target_audience" placeholder="Publico-alvo" value="{{ content_strategy.target_audience or '' }}">
+    <input name="tone_of_voice" placeholder="Tom de voz" value="{{ content_strategy.tone_of_voice or '' }}">
+    <textarea name="allowed_themes" placeholder="Temas permitidos">{{ content_strategy.allowed_themes or "" }}</textarea>
+    <textarea name="forbidden_themes" placeholder="Temas proibidos">{{ content_strategy.forbidden_themes or "" }}</textarea>
+    <textarea name="default_hashtags" placeholder="Hashtags padrao">{{ content_strategy.default_hashtags or "" }}</textarea>
+    <input name="publishing_frequency" placeholder="Frequencia de publicacao" value="{{ content_strategy.publishing_frequency or '' }}">
+    <input name="preferred_post_type" placeholder="Tipo de post preferido" value="{{ content_strategy.preferred_post_type or '' }}">
+    <input name="text_size" placeholder="Tamanho do texto" value="{{ content_strategy.text_size or '' }}">
+    <input name="technical_level" placeholder="Nivel de tecnicidade" value="{{ content_strategy.technical_level or '' }}">
+    <input name="final_cta" placeholder="CTA final" value="{{ content_strategy.final_cta or '' }}">
+    <textarea name="allowed_brands" placeholder="Marcas que podem ser citadas">{{ content_strategy.allowed_brands or "" }}</textarea>
+    <textarea name="blocked_brands" placeholder="Marcas que nao devem ser citadas">{{ content_strategy.blocked_brands or "" }}</textarea>
+    <input type="hidden" name="allow_emojis" value="0">
+    <label class="toggle"><input type="checkbox" name="allow_emojis" value="1"><span>Permitir emojis</span></label>
+    <input name="max_hashtags" type="number" min="0" max="20" placeholder="Maximo de hashtags" value="{{ content_strategy.max_hashtags or 6 }}">
+    <input name="default_signature" placeholder="Assinatura padrao" value="{{ content_strategy.default_signature or '' }}">
+    <textarea name="additional_instructions" placeholder="Instrucoes adicionais">{{ content_strategy.additional_instructions or "" }}</textarea>
+    <button class="btn btn-primary" type="submit">Salvar estrategia</button>
+  </form>
+</section>
+
+<section class="workspace">
+  <section class="panel">
+    <div class="panel-head"><h2>Gerar post manual</h2></div>
+    <form class="career-form single-column" method="post" action="/career/content-strategy/manual">
+      <select name="profile_id" required>
+        {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+      </select>
+      <input name="topic" placeholder="Tema do conteudo" required>
+      <textarea name="context" placeholder="Contexto, aprendizados, projeto, curso ou noticia"></textarea>
+      <button class="btn btn-primary" type="submit">Gerar rascunho</button>
+    </form>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Gerar comentario estrategico</h2></div>
+    <form class="career-form single-column" method="post" action="/career/content-strategy/comment">
+      <select name="profile_id" required>
+        {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+      </select>
+      <input name="topic" placeholder="Tema do post de terceiro" required>
+      <textarea name="context" placeholder="Contexto do post"></textarea>
+      <button class="btn btn-secondary" type="submit">Gerar comentario</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

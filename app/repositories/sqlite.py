@@ -4,6 +4,7 @@ import json
 import sqlite3
 import threading
 from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -15,10 +16,19 @@ from app.domain.models import DashboardSummary, JobRecord, PipelineRun, RunCount
 class SQLiteRepository:
     def __init__(self, db_path: str | None = None) -> None:
         settings = get_runtime_settings()
-        self.db_path = db_path or str(Path(settings.data_dir) / "buscador.db")
+        self.db_path = db_path or self._resolve_db_path(settings.database_url, settings.data_dir)
         self._write_lock = threading.Lock()
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         self.initialize()
+
+    def _resolve_db_path(self, database_url: str, data_dir: str) -> str:
+        if database_url.startswith("sqlite:///"):
+            raw_path = database_url.replace("sqlite:///", "", 1)
+            return str(Path(raw_path))
+        return str(Path(data_dir) / "buscador.db")
+
+    def _now_iso(self) -> str:
+        return datetime.now(UTC).isoformat()
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path, check_same_thread=False)
@@ -112,9 +122,830 @@ class SQLiteRepository:
                     value_json TEXT NOT NULL,
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE TABLE IF NOT EXISTS professional_profiles (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    area TEXT,
+                    current_role TEXT,
+                    desired_roles TEXT,
+                    professional_summary TEXT,
+                    primary_skills TEXT,
+                    secondary_skills TEXT,
+                    technologies TEXT,
+                    relevant_experiences TEXT,
+                    important_projects TEXT,
+                    seniority_level TEXT,
+                    location TEXT,
+                    work_model TEXT,
+                    salary_expectation TEXT,
+                    languages TEXT,
+                    target_segments TEXT,
+                    blocked_segments TEXT,
+                    communication_tone TEXT,
+                    positive_keywords TEXT,
+                    negative_keywords TEXT,
+                    default_hashtags TEXT,
+                    career_goal TEXT,
+                    is_active INTEGER DEFAULT 1,
+                    is_default INTEGER DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS job_search_configs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    profile_id INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    keywords TEXT,
+                    desired_roles TEXT,
+                    location TEXT,
+                    work_model TEXT,
+                    seniority TEXT,
+                    contract_type TEXT,
+                    salary_range TEXT,
+                    sources TEXT,
+                    target_companies TEXT,
+                    blocked_companies TEXT,
+                    required_technologies TEXT,
+                    desired_technologies TEXT,
+                    required_words TEXT,
+                    excluded_words TEXT,
+                    max_results INTEGER DEFAULT 50,
+                    search_period_days INTEGER DEFAULT 7,
+                    frequency TEXT,
+                    min_score_to_show INTEGER DEFAULT 50,
+                    min_score_for_ai INTEGER DEFAULT 70,
+                    is_active INTEGER DEFAULT 1,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT,
+                    FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS source_configs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    source_type TEXT NOT NULL,
+                    url TEXT,
+                    niche TEXT,
+                    country TEXT,
+                    language TEXT,
+                    frequency TEXT,
+                    selector_rule TEXT,
+                    requires_api INTEGER DEFAULT 0,
+                    api_key_env TEXT,
+                    daily_limit INTEGER,
+                    is_active INTEGER DEFAULT 1,
+                    notes TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS news_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    profile_id INTEGER,
+                    title TEXT NOT NULL,
+                    source TEXT,
+                    url TEXT,
+                    published_at TEXT,
+                    collected_at TEXT NOT NULL,
+                    summary TEXT,
+                    raw_content TEXT,
+                    relevance_score INTEGER,
+                    risk_level TEXT,
+                    market_impact TEXT,
+                    profile_connection TEXT,
+                    recommendation TEXT,
+                    status TEXT DEFAULT 'NEW',
+                    FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS ai_job_analysis (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    job_id TEXT NOT NULL,
+                    profile_id INTEGER NOT NULL,
+                    score INTEGER NOT NULL,
+                    fit_level TEXT,
+                    reason TEXT,
+                    strengths TEXT,
+                    gaps TEXT,
+                    found_keywords TEXT,
+                    missing_keywords TEXT,
+                    recommended_action TEXT,
+                    recruiter_message TEXT,
+                    user_summary TEXT,
+                    generates_linkedin_content INTEGER DEFAULT 0,
+                    post_idea TEXT,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS content_drafts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    profile_id INTEGER,
+                    source_type TEXT NOT NULL,
+                    source_id TEXT,
+                    platform TEXT DEFAULT 'linkedin',
+                    title TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    short_version TEXT,
+                    technical_version TEXT,
+                    hashtags TEXT,
+                    cta TEXT,
+                    suggested_image TEXT,
+                    fixed_comment TEXT,
+                    risk_level TEXT DEFAULT 'LOW',
+                    status TEXT NOT NULL DEFAULT 'DRAFT',
+                    origin TEXT,
+                    prompt_name TEXT,
+                    prompt_version TEXT,
+                    created_by TEXT,
+                    approved_by TEXT,
+                    copied_by TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT,
+                    approved_at TEXT,
+                    published_at TEXT,
+                    copied_at TEXT,
+                    rejection_reason TEXT,
+                    FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS recruiter_targets (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    profile_id INTEGER,
+                    name TEXT,
+                    target_type TEXT,
+                    role TEXT,
+                    company TEXT,
+                    segment TEXT,
+                    location TEXT,
+                    profile_url TEXT,
+                    reason TEXT,
+                    priority TEXT,
+                    connection_message TEXT,
+                    followup_message TEXT,
+                    comment_suggestion TEXT,
+                    status TEXT DEFAULT 'A_MAPEAR',
+                    last_interaction_at TEXT,
+                    next_action_at TEXT,
+                    notes TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT,
+                    FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS publishing_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    content_draft_id INTEGER NOT NULL,
+                    platform TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    request_payload TEXT,
+                    response_payload TEXT,
+                    error_message TEXT,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(content_draft_id) REFERENCES content_drafts(id)
+                );
+
+                CREATE TABLE IF NOT EXISTS ai_execution_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    agent_name TEXT NOT NULL,
+                    profile_id INTEGER,
+                    input_reference TEXT,
+                    prompt_name TEXT,
+                    model TEXT,
+                    tokens_input INTEGER,
+                    tokens_output INTEGER,
+                    estimated_cost TEXT,
+                    status TEXT,
+                    error_message TEXT,
+                    created_at TEXT NOT NULL
+                );
                 """
             )
             connection.commit()
+        self.seed_initial_profile()
+
+    def _row_to_dict(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
+        return dict(row) if row else None
+
+    def _rows_to_dicts(self, rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
+        return [dict(row) for row in rows]
+
+    def _insert_record(self, table: str, allowed_fields: list[str], payload: dict[str, Any]) -> dict[str, Any]:
+        now = self._now_iso()
+        data = {field: payload.get(field) for field in allowed_fields if field in payload}
+        if "created_at" in allowed_fields:
+            data.setdefault("created_at", now)
+        if "updated_at" in allowed_fields:
+            data.setdefault("updated_at", None)
+        fields = list(data.keys())
+        placeholders = [f":{field}" for field in fields]
+        with self._write_lock, self._connect() as connection:
+            cursor = connection.execute(
+                f"INSERT INTO {table} ({', '.join(fields)}) VALUES ({', '.join(placeholders)})",
+                data,
+            )
+            connection.commit()
+            row = connection.execute(f"SELECT * FROM {table} WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        return dict(row)
+
+    def _update_record(self, table: str, record_id: int, allowed_fields: list[str], payload: dict[str, Any]) -> dict[str, Any] | None:
+        data = {field: payload.get(field) for field in allowed_fields if field in payload}
+        if "updated_at" in allowed_fields:
+            data["updated_at"] = self._now_iso()
+        if not data:
+            return self.get_record_by_id(table, record_id)
+        assignments = [f"{field} = :{field}" for field in data]
+        data["id"] = record_id
+        with self._write_lock, self._connect() as connection:
+            connection.execute(f"UPDATE {table} SET {', '.join(assignments)} WHERE id = :id", data)
+            connection.commit()
+            row = connection.execute(f"SELECT * FROM {table} WHERE id = ?", (record_id,)).fetchone()
+        return dict(row) if row else None
+
+    def get_record_by_id(self, table: str, record_id: int) -> dict[str, Any] | None:
+        with self._connect() as connection:
+            row = connection.execute(f"SELECT * FROM {table} WHERE id = ?", (record_id,)).fetchone()
+        return self._row_to_dict(row)
+
+    @property
+    def profile_fields(self) -> list[str]:
+        return [
+            "name",
+            "area",
+            "current_role",
+            "desired_roles",
+            "professional_summary",
+            "primary_skills",
+            "secondary_skills",
+            "technologies",
+            "relevant_experiences",
+            "important_projects",
+            "seniority_level",
+            "location",
+            "work_model",
+            "salary_expectation",
+            "languages",
+            "target_segments",
+            "blocked_segments",
+            "communication_tone",
+            "positive_keywords",
+            "negative_keywords",
+            "default_hashtags",
+            "career_goal",
+            "is_active",
+            "is_default",
+            "created_at",
+            "updated_at",
+        ]
+
+    def seed_initial_profile(self) -> None:
+        with self._connect() as connection:
+            existing = connection.execute("SELECT COUNT(*) FROM professional_profiles").fetchone()[0]
+        if existing:
+            return
+        self.create_professional_profile(
+            {
+                "name": "Douglas - Tech/IA/SQL",
+                "area": "Tecnologia",
+                "current_role": "Suporte Tecnico Senior",
+                "desired_roles": "\n".join(
+                    [
+                        "Analista de Sistemas",
+                        "Desenvolvedor Backend",
+                        "Desenvolvedor Python",
+                        "Analista SQL",
+                        "Technical Support Engineer",
+                        "Solutions Engineer",
+                        "AI Automation Specialist",
+                        "Chatbot Developer",
+                        "RAG Developer",
+                        "Analista de Dados Junior/Pleno",
+                    ]
+                ),
+                "professional_summary": (
+                    "Profissional de Suporte Tecnico Senior com forte experiencia em SQL Server, analise tecnica de "
+                    "sistemas ERP/SaaS, processos fiscais, integracoes, automacao e investigacao de problemas em "
+                    "ambiente produtivo. Em evolucao estrategica para Backend, Python, IA aplicada, RAG, chatbots e "
+                    "automacao de processos."
+                ),
+                "primary_skills": "\n".join(
+                    [
+                        "SQL Server",
+                        "T-SQL",
+                        "Python",
+                        "FastAPI",
+                        "APIs",
+                        "ERP",
+                        "SaaS",
+                        "Suporte Tecnico Avancado",
+                        "Automacao de Processos",
+                        "IA Generativa",
+                        "RAG",
+                        "Chatbots",
+                        "LangChain",
+                        "LangSmith",
+                        "Analise de incidentes",
+                        "Integracoes fiscais",
+                        "NF-e",
+                        "NFS-e",
+                    ]
+                ),
+                "technologies": "SQL Server, T-SQL, Python, FastAPI, APIs, LangChain, LangSmith, RAG, Chatbots",
+                "communication_tone": (
+                    "Profissional, direto, tecnico e humano. Evitar tom de guru, promessas exageradas e frases "
+                    "genericas como apaixonado por tecnologia."
+                ),
+                "default_hashtags": (
+                    "#InteligenciaArtificial #Python #SQL #Automacao #DesenvolvimentoDeSoftware #RAG #Chatbots #SaaS #ERP"
+                ),
+                "positive_keywords": "SQL, Python, FastAPI, API, ERP, SaaS, suporte tecnico, RAG, chatbot, automacao, backend",
+                "negative_keywords": "call center, atendimento receptivo, porta a porta, vendas externas",
+                "target_segments": "SaaS, ERP, tecnologia, dados, IA, automacao, software",
+                "blocked_segments": "",
+                "career_goal": "Migrar estrategicamente para backend, dados, automacao e IA aplicada sem perder a base operacional.",
+                "seniority_level": "Senior/Pleno",
+                "location": "Brasil",
+                "work_model": "Remoto ou hibrido",
+                "languages": "Portugues, Ingles tecnico",
+                "is_active": 1,
+                "is_default": 1,
+            }
+        )
+
+    def list_professional_profiles(self, active_only: bool = False) -> list[dict[str, Any]]:
+        where = "WHERE is_active = 1" if active_only else ""
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT * FROM professional_profiles {where} ORDER BY is_default DESC, name ASC"
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def get_professional_profile(self, profile_id: int) -> dict[str, Any] | None:
+        return self.get_record_by_id("professional_profiles", profile_id)
+
+    def get_default_profile(self) -> dict[str, Any] | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM professional_profiles WHERE is_default = 1 ORDER BY id LIMIT 1"
+            ).fetchone()
+            if not row:
+                row = connection.execute(
+                    "SELECT * FROM professional_profiles WHERE is_active = 1 ORDER BY id LIMIT 1"
+                ).fetchone()
+        return self._row_to_dict(row)
+
+    def create_professional_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
+        data = {**payload}
+        if data.get("is_default"):
+            with self._write_lock, self._connect() as connection:
+                connection.execute("UPDATE professional_profiles SET is_default = 0")
+                connection.commit()
+        return self._insert_record("professional_profiles", self.profile_fields, data)
+
+    def update_professional_profile(self, profile_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        data = {**payload}
+        if data.get("is_default"):
+            with self._write_lock, self._connect() as connection:
+                connection.execute("UPDATE professional_profiles SET is_default = 0 WHERE id <> ?", (profile_id,))
+                connection.commit()
+        return self._update_record("professional_profiles", profile_id, self.profile_fields, data)
+
+    def set_default_profile(self, profile_id: int) -> dict[str, Any] | None:
+        with self._write_lock, self._connect() as connection:
+            connection.execute("UPDATE professional_profiles SET is_default = 0")
+            connection.execute(
+                "UPDATE professional_profiles SET is_default = 1, is_active = 1, updated_at = ? WHERE id = ?",
+                (self._now_iso(), profile_id),
+            )
+            connection.commit()
+        return self.get_professional_profile(profile_id)
+
+    @property
+    def job_search_config_fields(self) -> list[str]:
+        return [
+            "profile_id",
+            "name",
+            "keywords",
+            "desired_roles",
+            "location",
+            "work_model",
+            "seniority",
+            "contract_type",
+            "salary_range",
+            "sources",
+            "target_companies",
+            "blocked_companies",
+            "required_technologies",
+            "desired_technologies",
+            "required_words",
+            "excluded_words",
+            "max_results",
+            "search_period_days",
+            "frequency",
+            "min_score_to_show",
+            "min_score_for_ai",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
+
+    def create_job_search_config(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._insert_record("job_search_configs", self.job_search_config_fields, payload)
+
+    def update_job_search_config(self, config_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        return self._update_record("job_search_configs", config_id, self.job_search_config_fields, payload)
+
+    def list_job_search_configs(self, profile_id: int | None = None, active_only: bool = False) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if profile_id:
+            conditions.append("profile_id = ?")
+            params.append(profile_id)
+        if active_only:
+            conditions.append("is_active = 1")
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT job_search_configs.*, professional_profiles.name AS profile_name
+                FROM job_search_configs
+                LEFT JOIN professional_profiles ON professional_profiles.id = job_search_configs.profile_id
+                {where}
+                ORDER BY job_search_configs.created_at DESC
+                """,
+                params,
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def get_job_search_config(self, config_id: int) -> dict[str, Any] | None:
+        return self.get_record_by_id("job_search_configs", config_id)
+
+    @property
+    def source_config_fields(self) -> list[str]:
+        return [
+            "name",
+            "source_type",
+            "url",
+            "niche",
+            "country",
+            "language",
+            "frequency",
+            "selector_rule",
+            "requires_api",
+            "api_key_env",
+            "daily_limit",
+            "is_active",
+            "notes",
+            "created_at",
+            "updated_at",
+        ]
+
+    def create_source_config(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._insert_record("source_configs", self.source_config_fields, payload)
+
+    def update_source_config(self, source_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        return self._update_record("source_configs", source_id, self.source_config_fields, payload)
+
+    def list_source_configs(self, active_only: bool = False, source_type: str | None = None) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if active_only:
+            conditions.append("is_active = 1")
+        if source_type:
+            conditions.append("LOWER(source_type) = ?")
+            params.append(source_type.lower())
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        with self._connect() as connection:
+            rows = connection.execute(f"SELECT * FROM source_configs {where} ORDER BY name ASC", params).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def get_source_config(self, source_id: int) -> dict[str, Any] | None:
+        return self.get_record_by_id("source_configs", source_id)
+
+    def create_news_item(self, payload: dict[str, Any]) -> dict[str, Any]:
+        fields = [
+            "profile_id",
+            "title",
+            "source",
+            "url",
+            "published_at",
+            "collected_at",
+            "summary",
+            "raw_content",
+            "relevance_score",
+            "risk_level",
+            "market_impact",
+            "profile_connection",
+            "recommendation",
+            "status",
+        ]
+        data = {**payload, "collected_at": payload.get("collected_at") or self._now_iso()}
+        return self._insert_record("news_items", fields, data)
+
+    def update_news_item(self, news_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        fields = [
+            "profile_id",
+            "title",
+            "source",
+            "url",
+            "published_at",
+            "summary",
+            "raw_content",
+            "relevance_score",
+            "risk_level",
+            "market_impact",
+            "profile_connection",
+            "recommendation",
+            "status",
+        ]
+        return self._update_record("news_items", news_id, fields, payload)
+
+    def list_news_items(self, profile_id: int | None = None, min_score: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if profile_id:
+            conditions.append("profile_id = ?")
+            params.append(profile_id)
+        if min_score is not None:
+            conditions.append("COALESCE(relevance_score, 0) >= ?")
+            params.append(min_score)
+        if status:
+            conditions.append("status = ?")
+            params.append(status)
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT * FROM news_items {where} ORDER BY COALESCE(published_at, collected_at) DESC",
+                params,
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def get_news_item(self, news_id: int) -> dict[str, Any] | None:
+        return self.get_record_by_id("news_items", news_id)
+
+    def save_ai_job_analysis(self, payload: dict[str, Any]) -> dict[str, Any]:
+        fields = [
+            "job_id",
+            "profile_id",
+            "score",
+            "fit_level",
+            "reason",
+            "strengths",
+            "gaps",
+            "found_keywords",
+            "missing_keywords",
+            "recommended_action",
+            "recruiter_message",
+            "user_summary",
+            "generates_linkedin_content",
+            "post_idea",
+            "created_at",
+        ]
+        data = {**payload, "created_at": payload.get("created_at") or self._now_iso()}
+        return self._insert_record("ai_job_analysis", fields, data)
+
+    def list_ai_job_analysis(self, profile_id: int | None = None, job_id: str | None = None) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if profile_id:
+            conditions.append("profile_id = ?")
+            params.append(profile_id)
+        if job_id:
+            conditions.append("job_id = ?")
+            params.append(job_id)
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT ai_job_analysis.*, professional_profiles.name AS profile_name, jobs.title AS job_title,
+                       jobs.company_name AS company_name
+                FROM ai_job_analysis
+                LEFT JOIN professional_profiles ON professional_profiles.id = ai_job_analysis.profile_id
+                LEFT JOIN jobs ON jobs.job_hash = ai_job_analysis.job_id
+                {where}
+                ORDER BY ai_job_analysis.created_at DESC
+                """,
+                params,
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    @property
+    def content_draft_fields(self) -> list[str]:
+        return [
+            "profile_id",
+            "source_type",
+            "source_id",
+            "platform",
+            "title",
+            "content",
+            "short_version",
+            "technical_version",
+            "hashtags",
+            "cta",
+            "suggested_image",
+            "fixed_comment",
+            "risk_level",
+            "status",
+            "origin",
+            "prompt_name",
+            "prompt_version",
+            "created_by",
+            "approved_by",
+            "copied_by",
+            "created_at",
+            "updated_at",
+            "approved_at",
+            "published_at",
+            "copied_at",
+            "rejection_reason",
+        ]
+
+    def create_content_draft(self, payload: dict[str, Any]) -> dict[str, Any]:
+        data = {
+            "status": "DRAFT",
+            "platform": "linkedin",
+            "created_at": self._now_iso(),
+            **payload,
+        }
+        return self._insert_record("content_drafts", self.content_draft_fields, data)
+
+    def get_content_draft(self, draft_id: int) -> dict[str, Any] | None:
+        return self.get_record_by_id("content_drafts", draft_id)
+
+    def list_content_drafts(self, profile_id: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if profile_id:
+            conditions.append("content_drafts.profile_id = ?")
+            params.append(profile_id)
+        if status:
+            conditions.append("content_drafts.status = ?")
+            params.append(status)
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT content_drafts.*, professional_profiles.name AS profile_name
+                FROM content_drafts
+                LEFT JOIN professional_profiles ON professional_profiles.id = content_drafts.profile_id
+                {where}
+                ORDER BY content_drafts.created_at DESC
+                """,
+                params,
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def update_content_draft(self, draft_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        return self._update_record("content_drafts", draft_id, self.content_draft_fields, payload)
+
+    def update_content_draft_status(
+        self,
+        draft_id: int,
+        status: str,
+        *,
+        actor: str | None = None,
+        rejection_reason: str | None = None,
+    ) -> dict[str, Any] | None:
+        now = self._now_iso()
+        payload: dict[str, Any] = {"status": status, "updated_at": now}
+        if status == "APPROVED":
+            payload["approved_at"] = now
+            payload["approved_by"] = actor
+        if status == "REJECTED":
+            payload["rejection_reason"] = rejection_reason or ""
+        if status == "COPIED":
+            payload["copied_at"] = now
+            payload["copied_by"] = actor
+        if status == "PUBLISHED":
+            payload["published_at"] = now
+        return self.update_content_draft(draft_id, payload)
+
+    @property
+    def recruiter_target_fields(self) -> list[str]:
+        return [
+            "profile_id",
+            "name",
+            "target_type",
+            "role",
+            "company",
+            "segment",
+            "location",
+            "profile_url",
+            "reason",
+            "priority",
+            "connection_message",
+            "followup_message",
+            "comment_suggestion",
+            "status",
+            "last_interaction_at",
+            "next_action_at",
+            "notes",
+            "created_at",
+            "updated_at",
+        ]
+
+    def create_recruiter_target(self, payload: dict[str, Any]) -> dict[str, Any]:
+        data = {"status": "A_MAPEAR", "created_at": self._now_iso(), **payload}
+        return self._insert_record("recruiter_targets", self.recruiter_target_fields, data)
+
+    def update_recruiter_target(self, target_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        return self._update_record("recruiter_targets", target_id, self.recruiter_target_fields, payload)
+
+    def list_recruiter_targets(self, profile_id: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if profile_id:
+            conditions.append("recruiter_targets.profile_id = ?")
+            params.append(profile_id)
+        if status:
+            conditions.append("recruiter_targets.status = ?")
+            params.append(status)
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT recruiter_targets.*, professional_profiles.name AS profile_name
+                FROM recruiter_targets
+                LEFT JOIN professional_profiles ON professional_profiles.id = recruiter_targets.profile_id
+                {where}
+                ORDER BY
+                    CASE recruiter_targets.priority WHEN 'alta' THEN 1 WHEN 'media' THEN 2 ELSE 3 END,
+                    recruiter_targets.created_at DESC
+                """,
+                params,
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def log_publishing_action(self, payload: dict[str, Any]) -> dict[str, Any]:
+        fields = [
+            "content_draft_id",
+            "platform",
+            "action",
+            "status",
+            "request_payload",
+            "response_payload",
+            "error_message",
+            "created_at",
+        ]
+        data = {**payload, "created_at": payload.get("created_at") or self._now_iso()}
+        return self._insert_record("publishing_logs", fields, data)
+
+    def list_publishing_logs(self, draft_id: int | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        where = "WHERE content_draft_id = ?" if draft_id else ""
+        params: list[Any] = [draft_id] if draft_id else []
+        params.append(limit)
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT * FROM publishing_logs {where} ORDER BY created_at DESC LIMIT ?",
+                params,
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def log_ai_execution(self, payload: dict[str, Any]) -> dict[str, Any]:
+        fields = [
+            "agent_name",
+            "profile_id",
+            "input_reference",
+            "prompt_name",
+            "model",
+            "tokens_input",
+            "tokens_output",
+            "estimated_cost",
+            "status",
+            "error_message",
+            "created_at",
+        ]
+        data = {**payload, "created_at": payload.get("created_at") or self._now_iso()}
+        return self._insert_record("ai_execution_logs", fields, data)
+
+    def list_ai_execution_logs(self, limit: int = 50) -> list[dict[str, Any]]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM ai_execution_logs ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return self._rows_to_dicts(rows)
+
+    def get_career_dashboard_summary(self) -> dict[str, int]:
+        with self._connect() as connection:
+            return {
+                "total_jobs": connection.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
+                "high_fit_jobs": connection.execute("SELECT COUNT(*) FROM ai_job_analysis WHERE score >= 70").fetchone()[0],
+                "pending_drafts": connection.execute(
+                    "SELECT COUNT(*) FROM content_drafts WHERE status IN ('DRAFT', 'REVIEW')"
+                ).fetchone()[0],
+                "relevant_news": connection.execute(
+                    "SELECT COUNT(*) FROM news_items WHERE COALESCE(relevance_score, 0) >= 70"
+                ).fetchone()[0],
+                "strategic_contacts": connection.execute(
+                    "SELECT COUNT(*) FROM recruiter_targets WHERE status NOT IN ('DESCARTADO')"
+                ).fetchone()[0],
+                "ai_logs": connection.execute("SELECT COUNT(*) FROM ai_execution_logs").fetchone()[0],
+                "publishing_logs": connection.execute("SELECT COUNT(*) FROM publishing_logs").fetchone()[0],
+            }
 
     def _serialize_job(self, job: JobRecord) -> dict[str, Any]:
         return {
@@ -482,6 +1313,28 @@ class SQLiteRepository:
                     updated_at = CURRENT_TIMESTAMP
                 """,
                 (json.dumps(payload, ensure_ascii=False),),
+            )
+            connection.commit()
+        return payload
+
+    def get_app_setting(self, key: str, default: dict[str, Any] | None = None) -> dict[str, Any]:
+        with self._connect() as connection:
+            row = connection.execute("SELECT value_json FROM app_settings WHERE key = ?", (key,)).fetchone()
+        if not row:
+            return default or {}
+        return json.loads(row["value_json"] or "{}")
+
+    def save_app_setting(self, key: str, payload: dict[str, Any]) -> dict[str, Any]:
+        with self._write_lock, self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO app_settings (key, value_json, updated_at)
+                VALUES (?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (key, json.dumps(payload, ensure_ascii=False)),
             )
             connection.commit()
         return payload

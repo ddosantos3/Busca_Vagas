@@ -233,6 +233,97 @@ textarea {
   align-items: center;
 }
 
+.career-nav,
+.career-subnav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.career-subnav {
+  padding: 12px 4px;
+}
+
+.career-subnav a {
+  color: var(--brand-strong);
+  font-weight: 700;
+  padding: 8px 10px;
+}
+
+.career-metrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.career-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.career-form.single-column {
+  grid-template-columns: 1fr;
+}
+
+.career-form input,
+.career-form select,
+.career-form textarea,
+.inline-form input,
+.inline-form select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(17, 37, 61, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.career-form textarea {
+  min-height: 120px;
+}
+
+.career-form button,
+.career-form .toggle {
+  align-self: stretch;
+}
+
+.inline-form {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.stack-list,
+.draft-list {
+  display: grid;
+  gap: 14px;
+}
+
+.draft-item {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.draft-actions {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.draft-actions form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.draft-actions input {
+  min-width: 180px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(17, 37, 61, 0.12);
+}
+
 .toolbar {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -471,6 +562,11 @@ textarea {
   .embedded-filters .filters-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .career-metrics,
+  .career-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1100px) {
@@ -484,6 +580,11 @@ textarea {
   }
 
   .results-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .career-metrics,
+  .career-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -506,11 +607,21 @@ textarea {
 
   .results-strip,
   .filters-form,
-  .detail-grid {
+  .detail-grid,
+  .career-metrics,
+  .career-form,
+  .inline-form {
     grid-template-columns: 1fr;
   }
 
   .embedded-filters .filters-form {
     grid-template-columns: 1fr;
+  }
+
+  .career-nav,
+  .career-subnav,
+  .inline-form {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

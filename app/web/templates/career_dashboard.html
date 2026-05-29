@@ -1,0 +1,46 @@
+{% extends "career_base.html" %}
+{% set heading = "Dashboard estrategico" %}
+{% block content %}
+<section class="results-strip career-metrics">
+  <article class="metric-card compact-metric"><p>Vagas coletadas</p><strong>{{ summary.total_jobs }}</strong></article>
+  <article class="metric-card compact-metric"><p>Alta aderencia</p><strong>{{ summary.high_fit_jobs }}</strong></article>
+  <article class="metric-card compact-metric"><p>Rascunhos pendentes</p><strong>{{ summary.pending_drafts }}</strong></article>
+  <article class="metric-card compact-metric"><p>Noticias relevantes</p><strong>{{ summary.relevant_news }}</strong></article>
+  <article class="metric-card compact-metric"><p>Contatos estrategicos</p><strong>{{ summary.strategic_contacts }}</strong></article>
+  <article class="metric-card compact-metric"><p>Logs IA</p><strong>{{ summary.ai_logs }}</strong></article>
+</section>
+
+<section class="workspace">
+  <section class="panel table-panel">
+    <div class="panel-head"><h2>Acoes recomendadas</h2><span class="panel-caption">Itens aguardando revisao humana</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Titulo</th><th>Status</th><th>Origem</th><th>Acao</th></tr></thead>
+        <tbody>
+          {% for draft in drafts %}
+          <tr>
+            <td><strong>{{ draft.title }}</strong><div class="muted">{{ draft.profile_name or "Sem perfil" }}</div></td>
+            <td><span class="status-badge">{{ draft.status }}</span></td>
+            <td>{{ draft.source_type }}</td>
+            <td><a class="btn btn-secondary" href="/career/content-drafts">Revisar</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="table-empty">Nenhum rascunho pendente.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="workspace-side">
+    <section class="panel detail-panel">
+      <div class="panel-head"><h2>Proximos passos</h2></div>
+      <div class="stack-list">
+        <a class="btn btn-primary" href="/career/profiles">Cadastrar perfil</a>
+        <a class="btn btn-secondary" href="/career/job-search-config">Configurar busca</a>
+        <a class="btn btn-secondary" href="/career/news-radar">Mapear noticias</a>
+        <a class="btn btn-secondary" href="/career/networking-targets">Sugerir networking</a>
+      </div>
+    </section>
+  </aside>
+</section>
+{% endblock %}

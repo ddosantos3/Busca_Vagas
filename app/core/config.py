@@ -5,24 +5,41 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class RuntimeSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    env: str = "development"
-    host: str = "127.0.0.1"
-    port: int = 8000
-    log_level: str = "INFO"
-    timezone: str = "America/Sao_Paulo"
-    config_path: str = "config/defaults.toml"
-    data_dir: str = "runtime/data"
-    export_dir: str = "runtime/exports"
-    log_dir: str = "runtime/logs"
-    scheduler_enabled: bool = False
-    scheduler_cron: str | None = None
+    env: str = Field(default="development", validation_alias=AliasChoices("APP_ENV", "ENV"))
+    host: str = Field(default="127.0.0.1", validation_alias=AliasChoices("APP_HOST", "HOST"))
+    port: int = Field(default=8000, validation_alias=AliasChoices("APP_PORT", "PORT"))
+    log_level: str = Field(default="INFO", validation_alias=AliasChoices("APP_LOG_LEVEL", "LOG_LEVEL"))
+    timezone: str = Field(default="America/Sao_Paulo", validation_alias=AliasChoices("APP_TIMEZONE", "TIMEZONE"))
+    config_path: str = Field(default="config/defaults.toml", validation_alias=AliasChoices("APP_CONFIG_PATH", "CONFIG_PATH"))
+    data_dir: str = Field(default="runtime/data", validation_alias=AliasChoices("APP_DATA_DIR", "DATA_DIR"))
+    export_dir: str = Field(default="runtime/exports", validation_alias=AliasChoices("APP_EXPORT_DIR", "EXPORT_DIR"))
+    log_dir: str = Field(default="runtime/logs", validation_alias=AliasChoices("APP_LOG_DIR", "LOG_DIR"))
+    scheduler_enabled: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("APP_SCHEDULER_ENABLED", "ENABLE_SCHEDULER"),
+    )
+    scheduler_cron: str | None = Field(default=None, validation_alias=AliasChoices("APP_SCHEDULER_CRON", "SCHEDULER_CRON"))
+    database_url: str = "sqlite:///./runtime/data/buscador.db"
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-4o-mini"
+    langchain_tracing_v2: bool = False
+    langchain_api_key: str | None = None
+    langchain_project: str = "busca-vagas-career-copilot"
+    linkedin_client_id: str | None = None
+    linkedin_client_secret: str | None = None
+    linkedin_redirect_uri: str | None = None
+    linkedin_access_token: str | None = None
+    news_api_key: str | None = None
+    serpapi_api_key: str | None = None
+    enable_linkedin_publishing: bool = False
+    enable_ai_analysis: bool = True
 
 
 class AppSection(BaseModel):

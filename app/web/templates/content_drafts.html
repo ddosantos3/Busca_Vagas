@@ -1,0 +1,48 @@
+{% extends "career_base.html" %}
+{% set heading = "Rascunhos LinkedIn" %}
+{% block content %}
+<section class="panel table-panel">
+  <div class="panel-head">
+    <h2>Rascunhos</h2>
+    <div class="table-actions">
+      <a class="btn btn-ghost" href="/career/content-drafts">Todos</a>
+      <a class="btn btn-ghost" href="/career/content-drafts?status=DRAFT">Draft</a>
+      <a class="btn btn-ghost" href="/career/content-drafts?status=APPROVED">Aprovados</a>
+    </div>
+  </div>
+  <div class="draft-list">
+    {% for draft in drafts %}
+    <article class="draft-item">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">{{ draft.source_type }} | {{ draft.platform }}</p>
+          <h2>{{ draft.title }}</h2>
+        </div>
+        <span class="status-badge">{{ draft.status }}</span>
+      </div>
+      <form class="career-form single-column" method="post" action="/career/content-drafts/{{ draft.id }}/edit">
+        <input name="title" value="{{ draft.title }}">
+        <textarea name="content">{{ draft.content }}</textarea>
+        <textarea name="short_version">{{ draft.short_version or "" }}</textarea>
+        <textarea name="technical_version">{{ draft.technical_version or "" }}</textarea>
+        <input name="hashtags" value="{{ draft.hashtags or "" }}">
+        <input name="cta" value="{{ draft.cta or "" }}">
+        <div class="form-actions">
+          <button class="btn btn-secondary" type="submit">Salvar edicao</button>
+        </div>
+      </form>
+      <div class="form-actions draft-actions">
+        <form method="post" action="/career/drafts/{{ draft.id }}/review"><button class="btn btn-ghost" type="submit">Revisar</button></form>
+        <form method="post" action="/career/drafts/{{ draft.id }}/approve"><button class="btn btn-primary" type="submit">Aprovar</button></form>
+        <form method="post" action="/career/drafts/{{ draft.id }}/copy"><button class="btn btn-secondary" type="submit">Copiar</button></form>
+        <form method="post" action="/career/drafts/{{ draft.id }}/publish"><button class="btn btn-secondary" type="submit">Publicar API</button></form>
+        <form method="post" action="/career/drafts/{{ draft.id }}/reject"><input name="reason" placeholder="Motivo"><button class="btn btn-ghost" type="submit">Rejeitar</button></form>
+        <form method="post" action="/career/drafts/{{ draft.id }}/archive"><button class="btn btn-ghost" type="submit">Arquivar</button></form>
+      </div>
+    </article>
+    {% else %}
+    <div class="table-empty">Nenhum rascunho gerado.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

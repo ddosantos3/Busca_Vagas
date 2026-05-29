@@ -1,0 +1,60 @@
+{% extends "career_base.html" %}
+{% set heading = "Networking estrategico" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Novo contato-alvo</h2></div>
+  <form class="career-form" method="post" action="/career/networking-targets">
+    <select name="profile_id" required>
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <input name="name" placeholder="Nome da pessoa">
+    <input name="target_type" placeholder="Tipo de pessoa-alvo">
+    <input name="role" placeholder="Cargo da pessoa">
+    <input name="company" placeholder="Empresa">
+    <input name="segment" placeholder="Segmento">
+    <input name="location" placeholder="Localizacao">
+    <input name="profile_url" placeholder="URL do perfil">
+    <input name="keywords" placeholder="Palavras-chave no perfil">
+    <textarea name="message_template" placeholder="Mensagem padrao"></textarea>
+    <input name="connection_goal" placeholder="Objetivo da conexao">
+    <select name="status">
+      <option>A_MAPEAR</option>
+      <option>A_CONECTAR</option>
+      <option>CONECTADO</option>
+      <option>INTERAGIR</option>
+      <option>MENSAGEM_ENVIADA</option>
+      <option>RESPONDEU</option>
+      <option>OPORTUNIDADE</option>
+      <option>SEM_RETORNO</option>
+      <option>DESCARTADO</option>
+    </select>
+    <input name="last_interaction_at" placeholder="Ultima interacao">
+    <input name="next_action_at" placeholder="Proxima acao">
+    <input name="reason" placeholder="Motivo">
+    <textarea name="notes" placeholder="Observacoes"></textarea>
+    <button class="btn btn-primary" type="submit">Gerar estrategia</button>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Contatos-alvo</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tipo</th><th>Empresa</th><th>Prioridade</th><th>Status</th><th>Mensagem sugerida</th></tr></thead>
+      <tbody>
+        {% for target in targets %}
+        <tr>
+          <td><strong>{{ target.target_type or target.role }}</strong><div class="muted">{{ target.reason or "" }}</div></td>
+          <td>{{ target.company or "" }}</td>
+          <td>{{ target.priority or "" }}</td>
+          <td>{{ target.status }}</td>
+          <td>{{ target.connection_message or "" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="table-empty">Nenhum contato mapeado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

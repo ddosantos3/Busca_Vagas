@@ -1,5 +1,5 @@
 [app]
-project_name = "Buscador de Vagas Remotas"
+project_name = "Career Growth Copilot"
 default_timezone = "America/Sao_Paulo"
 lookback_hours = 48
 min_score_to_keep = 7
@@ -9,6 +9,16 @@ manual_top_limit = 10
 [scheduler]
 cron = "0 */2 * * *"
 priority_windows = ["07:00-09:00", "18:00-22:00"]
+
+[career_copilot]
+enable_ai_analysis = true
+enable_linkedin_publishing = false
+approval_required = true
+default_platform = "linkedin"
+min_job_score_for_ai = 70
+min_news_score_for_post = 70
+max_hashtags = 6
+manual_mode_when_api_unavailable = true
 
 [search]
 core_keywords = [
@@ -143,4 +153,3 @@ strategic_relevance = "alta"
 enabled = true
 mode = "public"
 supports_detail = true
-

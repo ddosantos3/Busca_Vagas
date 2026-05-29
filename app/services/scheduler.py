@@ -20,7 +20,18 @@ class SchedulerService:
         if not self.settings.scheduler_enabled or self._configured:
             return
         trigger = CronTrigger.from_crontab(self.settings.scheduler_cron or "0 */2 * * *", timezone=self.settings.timezone)
-        self.scheduler.add_job(self._run_job, trigger=trigger, id="pipeline", replace_existing=True, max_instances=1)
+        self.scheduler.add_job(self._run_job, trigger=trigger, id="job_search_daily", replace_existing=True, max_instances=1)
+        self.scheduler.add_job(self._run_news_radar, trigger=trigger, id="news_radar_daily", replace_existing=True, max_instances=1)
+        self.scheduler.add_job(self._weekly_content_plan, trigger="cron", day_of_week="mon", hour=8, id="weekly_content_plan", replace_existing=True)
+        self.scheduler.add_job(
+            self._weekly_opportunity_report,
+            trigger="cron",
+            day_of_week="fri",
+            hour=17,
+            id="weekly_opportunity_report",
+            replace_existing=True,
+        )
+        self.scheduler.add_job(self._cleanup_old_drafts, trigger="cron", hour=3, id="cleanup_old_drafts", replace_existing=True)
         self.scheduler.start()
         self._configured = True
         self.logger.info("Scheduler iniciado", extra={"context": self.settings.scheduler_cron or "0 */2 * * *"})
@@ -34,3 +45,15 @@ class SchedulerService:
             self.pipeline_service.run(trigger="scheduler")
         except RuntimeError as exc:
             self.logger.warning("Execucao ignorada", extra={"context": str(exc)})
+
+    def _run_news_radar(self) -> None:
+        self.logger.info("Rotina news_radar_daily registrada em modo seguro", extra={"context": "sem publicacao automatica"})
+
+    def _weekly_content_plan(self) -> None:
+        self.logger.info("Rotina weekly_content_plan registrada em modo seguro", extra={"context": "rascunhos exigem aprovacao"})
+
+    def _weekly_opportunity_report(self) -> None:
+        self.logger.info("Rotina weekly_opportunity_report registrada em modo seguro", extra={"context": "relatorio futuro"})
+
+    def _cleanup_old_drafts(self) -> None:
+        self.logger.info("Rotina cleanup_old_drafts registrada", extra={"context": "sem exclusao automatica nesta fase"})

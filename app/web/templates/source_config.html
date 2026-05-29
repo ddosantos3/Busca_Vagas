@@ -1,0 +1,51 @@
+{% extends "career_base.html" %}
+{% set heading = "Fontes configuraveis" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Nova fonte</h2></div>
+  <form class="career-form" method="post" action="/career/source-config">
+    <input name="name" placeholder="Nome da fonte" required>
+    <select name="source_type" required>
+      <option>RSS</option>
+      <option>API</option>
+      <option>URL manual</option>
+      <option>site de carreira</option>
+      <option>planilha</option>
+      <option>GitHub</option>
+      <option>comunidade</option>
+      <option>newsletter</option>
+      <option>outro</option>
+    </select>
+    <input name="url" placeholder="URL">
+    <input name="niche" placeholder="Nicho">
+    <input name="country" placeholder="Pais">
+    <input name="language" placeholder="Idioma">
+    <input name="frequency" placeholder="Frequencia de coleta">
+    <input name="selector_rule" placeholder="Seletor/regra de leitura">
+    <input name="api_key_env" placeholder="Variavel de API key">
+    <input name="daily_limit" type="number" placeholder="Limite diario">
+    <textarea name="notes" placeholder="Observacoes"></textarea>
+    <input type="hidden" name="requires_api" value="0">
+    <label class="toggle"><input type="checkbox" name="requires_api" value="1"><span>Exige API</span></label>
+    <input type="hidden" name="is_active" value="0">
+    <label class="toggle"><input type="checkbox" name="is_active" value="1" checked><span>Fonte ativa</span></label>
+    <button class="btn btn-primary" type="submit">Salvar fonte</button>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Fontes cadastradas</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nome</th><th>Tipo</th><th>Nicho</th><th>URL</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for source in sources %}
+        <tr><td>{{ source.name }}</td><td>{{ source.source_type }}</td><td>{{ source.niche or "" }}</td><td><a href="{{ source.url }}" target="_blank" rel="noreferrer">{{ source.url or "" }}</a></td><td>{{ "Ativa" if source.is_active else "Inativa" }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" class="table-empty">Nenhuma fonte configurada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "career_base.html" %}
+{% set heading = "Central de aprovacao" %}
+{% block content %}
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Fila de aprovacao</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Conteudo</th><th>Status</th><th>Risco</th><th>Acoes</th></tr></thead>
+      <tbody>
+        {% for draft in drafts %}
+        <tr>
+          <td><strong>{{ draft.title }}</strong><div class="muted">{{ draft.content[:220] }}</div></td>
+          <td><span class="status-badge">{{ draft.status }}</span></td>
+          <td>{{ draft.risk_level }}</td>
+          <td>
+            <div class="form-actions">
+              <form method="post" action="/career/drafts/{{ draft.id }}/approve"><button class="btn btn-primary" type="submit">Aprovar</button></form>
+              <form method="post" action="/career/drafts/{{ draft.id }}/copy"><button class="btn btn-secondary" type="submit">Copiar</button></form>
+              <form method="post" action="/career/drafts/{{ draft.id }}/archive"><button class="btn btn-ghost" type="submit">Arquivar</button></form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="table-empty">Nada aguardando aprovacao.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="workspace">
+  <section class="panel table-panel">
+    <div class="panel-head"><h2>Logs de publicacao</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rascunho</th><th>Acao</th><th>Status</th><th>Data</th></tr></thead>
+        <tbody>
+          {% for log in publishing_logs %}
+          <tr><td>{{ log.content_draft_id }}</td><td>{{ log.action }}</td><td>{{ log.status }}</td><td>{{ log.created_at }}</td></tr>
+          {% else %}
+          <tr><td colspan="4" class="table-empty">Sem logs.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel table-panel">
+    <div class="panel-head"><h2>Logs de IA</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Agente</th><th>Prompt</th><th>Status</th><th>Data</th></tr></thead>
+        <tbody>
+          {% for log in ai_logs %}
+          <tr><td>{{ log.agent_name }}</td><td>{{ log.prompt_name or "" }}</td><td>{{ log.status or "" }}</td><td>{{ log.created_at }}</td></tr>
+          {% else %}
+          <tr><td colspan="4" class="table-empty">Sem logs.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{% endblock %}

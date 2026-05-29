@@ -1,0 +1,61 @@
+{% extends "career_base.html" %}
+{% set heading = "Perfis profissionais" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Novo perfil</h2><span class="panel-caption">Multiplo nicho e carreira</span></div>
+  <form class="career-form" method="post" action="/career/profiles">
+    <input name="name" placeholder="Nome do perfil" required>
+    <input name="area" placeholder="Area de atuacao">
+    <input name="current_role" placeholder="Cargo atual">
+    <input name="seniority_level" placeholder="Senioridade">
+    <input name="location" placeholder="Localizacao">
+    <input name="work_model" placeholder="Modelo desejado">
+    <textarea name="desired_roles" placeholder="Cargos desejados"></textarea>
+    <textarea name="professional_summary" placeholder="Resumo profissional"></textarea>
+    <textarea name="primary_skills" placeholder="Competencias principais"></textarea>
+    <textarea name="secondary_skills" placeholder="Competencias secundarias"></textarea>
+    <textarea name="technologies" placeholder="Tecnologias"></textarea>
+    <textarea name="relevant_experiences" placeholder="Experiencias relevantes"></textarea>
+    <textarea name="important_projects" placeholder="Projetos importantes"></textarea>
+    <input name="salary_expectation" placeholder="Pretensao salarial opcional">
+    <input name="languages" placeholder="Idiomas">
+    <textarea name="target_segments" placeholder="Segmentos de interesse"></textarea>
+    <textarea name="blocked_segments" placeholder="Segmentos bloqueados"></textarea>
+    <textarea name="communication_tone" placeholder="Tom de comunicacao"></textarea>
+    <textarea name="positive_keywords" placeholder="Palavras-chave positivas"></textarea>
+    <textarea name="negative_keywords" placeholder="Palavras-chave negativas"></textarea>
+    <textarea name="default_hashtags" placeholder="Hashtags padrao"></textarea>
+    <textarea name="career_goal" placeholder="Objetivo profissional"></textarea>
+    <input type="hidden" name="is_active" value="0">
+    <label class="toggle"><input type="checkbox" name="is_active" value="1" checked><span>Perfil ativo</span></label>
+    <input type="hidden" name="is_default" value="0">
+    <label class="toggle"><input type="checkbox" name="is_default" value="1"><span>Perfil padrao</span></label>
+    <button class="btn btn-primary" type="submit">Salvar perfil</button>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Perfis cadastrados</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nome</th><th>Area</th><th>Cargo</th><th>Status</th><th>Padrao</th><th></th></tr></thead>
+      <tbody>
+        {% for profile in profiles %}
+        <tr>
+          <td><strong>{{ profile.name }}</strong><div class="muted">{{ profile.career_goal or "" }}</div></td>
+          <td>{{ profile.area or "" }}</td>
+          <td>{{ profile.current_role or "" }}</td>
+          <td>{{ "Ativo" if profile.is_active else "Inativo" }}</td>
+          <td>{{ "Sim" if profile.is_default else "Nao" }}</td>
+          <td>
+            <form method="post" action="/career/profiles/{{ profile.id }}/default">
+              <button class="btn btn-secondary" type="submit">Definir</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
