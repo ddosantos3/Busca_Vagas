@@ -1,3 +1,5 @@
+"""Agrupa utilitarios de texto, data, hash e extracao usados em varios modulos."""
+
 from __future__ import annotations
 
 import hashlib
@@ -15,6 +17,7 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 
 def normalize_text(value: str | None) -> str:
+    """normaliza text para comparacoes consistentes."""
     if not value:
         return ""
     normalized = unicodedata.normalize("NFKD", value)
@@ -22,12 +25,14 @@ def normalize_text(value: str | None) -> str:
 
 
 def compact_whitespace(value: str | None) -> str:
+    """Executa a rotina compact whitespace deste modulo."""
     if not value:
         return ""
     return re.sub(r"\s+", " ", unescape(value)).strip()
 
 
 def parse_datetime(value: str | None, timezone: str = "America/Sao_Paulo") -> datetime | None:
+    """interpreta datetime e devolve um valor normalizado."""
     if not value:
         return None
     try:
@@ -40,6 +45,7 @@ def parse_datetime(value: str | None, timezone: str = "America/Sao_Paulo") -> da
 
 
 def parse_relative_datetime(value: str | None, timezone: str = "America/Sao_Paulo") -> datetime | None:
+    """interpreta relative datetime e devolve um valor normalizado."""
     if not value:
         return None
     text = normalize_text(value)
@@ -71,10 +77,12 @@ def parse_relative_datetime(value: str | None, timezone: str = "America/Sao_Paul
 
 
 def now_in_timezone(timezone: str) -> datetime:
+    """Executa a rotina now in timezone deste modulo."""
     return datetime.now(ZoneInfo(timezone))
 
 
 def stable_job_hash(source_name: str, title: str, company_name: str, detail_url: str, external_id: str | None = None) -> str:
+    """Executa a rotina stable job hash deste modulo."""
     raw = "|".join(
         [
             normalize_text(source_name),
@@ -88,6 +96,7 @@ def stable_job_hash(source_name: str, title: str, company_name: str, detail_url:
 
 
 def extract_emails(value: str | None) -> list[str]:
+    """Executa a rotina extract emails deste modulo."""
     if not value:
         return []
     emails: list[str] = []
@@ -101,6 +110,7 @@ def extract_emails(value: str | None) -> list[str]:
 
 
 def extract_domain_from_url(value: str | None) -> str | None:
+    """Executa a rotina extract domain from url deste modulo."""
     if not value:
         return None
     parsed = urlparse(value)
@@ -111,12 +121,14 @@ def extract_domain_from_url(value: str | None) -> str | None:
 
 
 def to_utc_iso(value: datetime | None) -> str | None:
+    """Executa a rotina to utc iso deste modulo."""
     if value is None:
         return None
     return value.astimezone(UTC).isoformat()
 
 
 def summarize_text(value: str | None, limit: int = 280) -> str:
+    """Executa a rotina summarize text deste modulo."""
     text = compact_whitespace(value)
     if len(text) <= limit:
         return text

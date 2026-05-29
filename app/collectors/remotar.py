@@ -1,3 +1,5 @@
+"""Modulo app/collectors/remotar.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from app.collectors.base import BaseCollector
@@ -5,9 +7,11 @@ from app.core.utils import compact_whitespace, normalize_text
 
 
 class RemotarCollector(BaseCollector):
+    """Coletor responsavel por buscar vagas na fonte RemotarCollector."""
     source_name = "remotar"
 
     def collect_jobs(self) -> list:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         html = self.http_client.get("https://remotar.com.br/").text
         soup = self.soup(html)
         jobs = []

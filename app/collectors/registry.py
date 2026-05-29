@@ -1,3 +1,5 @@
+"""Monta a lista de coletores disponiveis a partir da configuracao."""
+
 from __future__ import annotations
 
 from app.collectors.geekhunter import GeekHunterCollector
@@ -11,6 +13,7 @@ from app.core.http import ResilientHttpClient
 
 
 def build_collectors(app_config: AppConfig, http_client: ResilientHttpClient):
+    """monta collectors a partir dos dados disponiveis."""
     collector_map = {
         "linkedin": LinkedInCollector,
         "geekhunter": GeekHunterCollector,

@@ -1,3 +1,5 @@
+"""Aplica regras de filtro configuraveis para aprovar ou descartar vagas."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,6 +11,7 @@ from app.domain.models import JobRecord
 
 @dataclass(slots=True)
 class FilterDecision:
+    """Representa FilterDecision dentro da arquitetura do projeto."""
     is_valid: bool
     reasons: list[str]
     matched_keywords: list[str]
@@ -16,12 +19,15 @@ class FilterDecision:
 
 
 class FilterEngine:
+    """Representa FilterEngine dentro da arquitetura do projeto."""
     def __init__(self, app_config: AppConfig) -> None:
+        """Funcao interna que apoia filter_engine em init."""
         self.config = app_config
         self.now = now_in_timezone(app_config.app.default_timezone)
         self.keyword_dictionary = self._build_keyword_dictionary()
 
     def _build_keyword_dictionary(self) -> dict[str, list[str]]:
+        """Funcao interna que apoia filter_engine em build keyword dictionary."""
         dictionary: dict[str, list[str]] = {}
         for keyword in self.config.search.all_keywords:
             aliases = self.config.search.synonyms.get(keyword, [])
@@ -30,6 +36,7 @@ class FilterEngine:
         return dictionary
 
     def _match_keywords(self, haystack: str) -> list[str]:
+        """Funcao interna que apoia filter_engine em match keywords."""
         matched: list[str] = []
         for canonical, variations in self.keyword_dictionary.items():
             if any(term in haystack for term in variations):
@@ -37,6 +44,7 @@ class FilterEngine:
         return matched
 
     def evaluate(self, job: JobRecord) -> FilterDecision:
+        """Executa a rotina evaluate deste modulo."""
         now = now_in_timezone(self.config.app.default_timezone)
         reasons: list[str] = []
         body = normalize_text(
@@ -83,6 +91,7 @@ class FilterEngine:
         return FilterDecision(is_valid=not reasons, reasons=reasons, matched_keywords=matched_keywords, discard_reason=discard_reason)
 
     def apply(self, job: JobRecord) -> JobRecord:
+        """Executa a rotina apply deste modulo."""
         decision = self.evaluate(job)
         job.keywords_matched = decision.matched_keywords
         job.filter_reasons = decision.reasons

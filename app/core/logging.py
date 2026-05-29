@@ -1,3 +1,5 @@
+"""Configura logs estruturados para pipeline, scheduler e servicos."""
+
 from __future__ import annotations
 
 import logging
@@ -8,7 +10,9 @@ from app.core.config import get_runtime_settings
 
 
 class KeyValueFormatter(logging.Formatter):
+    """Representa KeyValueFormatter dentro da arquitetura do projeto."""
     def format(self, record: logging.LogRecord) -> str:
+        """Executa a rotina format deste modulo."""
         base = {
             "level": record.levelname,
             "logger": record.name,
@@ -22,6 +26,7 @@ class KeyValueFormatter(logging.Formatter):
 
 
 def configure_logging() -> None:
+    """Executa a rotina configure logging deste modulo."""
     settings = get_runtime_settings()
     log_dir = Path(settings.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -52,5 +57,6 @@ def configure_logging() -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
+    """busca e retorna logger."""
     configure_logging()
     return logging.getLogger(name)

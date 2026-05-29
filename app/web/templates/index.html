@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Dashboard principal de busca manual de vagas e detalhe da oportunidade selecionada. -->
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -7,18 +8,22 @@
   <link rel="stylesheet" href="/static/css/app.css?v={{ assets.css_version }}">
 </head>
 <body>
+  <!-- Shell principal guarda estado da ultima execucao para o JavaScript recuperar resultados. -->
   <div class="shell shell-full" id="appShell" data-last-run-id="{{ last_run_id or '' }}">
     <main class="main">
+      <!-- Topbar mostra nome do produto, status da busca e atalhos de exportacao/carreira. -->
       <header class="topbar">
         <div>
           <h1>Buscador Automatico - Coletor de Vagas</h1>
         </div>
         <div class="toolbar">
           <span id="lastRunSummary" class="sync-pill" data-state="idle">Nenhuma busca executada</span>
+          <a class="btn btn-secondary" href="/career">Career Copilot</a>
           <a id="downloadExportBtn" class="btn btn-ghost" href="/api/export/latest">Baixar Excel</a>
         </div>
       </header>
 
+      <!-- Painel de busca manual: o usuario informa o cargo e pode refinar resultados. -->
       <section class="panel search-toolbar-panel">
         <div class="search-toolbar-form">
           <label class="field-label" for="searchQueryInput">Qual vaga voce quer buscar agora?</label>
@@ -65,6 +70,7 @@
         </div>
       </section>
 
+      <!-- Cards compactos com resumo da rodada atual. -->
       <section class="results-strip">
         <article class="metric-card compact-metric">
           <p>Resultados desta busca</p>
@@ -80,6 +86,7 @@
         </article>
       </section>
 
+      <!-- Area de trabalho: tabela de vagas a esquerda e detalhes da vaga a direita. -->
       <section class="workspace single-analytics-free">
         <section class="panel table-panel">
           <div class="panel-head">

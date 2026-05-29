@@ -1,0 +1,40 @@
+{# Tela que dispara e lista analises de aderencia IA/heuristica de vagas. #}
+{% extends "career_base.html" %}
+{% set heading = "Analise IA das vagas" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Analisar vaga existente</h2></div>
+  <form class="career-form" method="post" action="/career/ai-job-analysis/analyze">
+    <select name="profile_id" required>
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <select name="job_id" required>
+      {% for job in jobs %}<option value="{{ job.job_hash }}">{{ job.title }} | {{ job.company_name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Analisar aderencia</button>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Analises salvas</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Vaga</th><th>Perfil</th><th>Score IA</th><th>Nivel</th><th>Acao</th><th>Mensagem</th></tr></thead>
+      <tbody>
+        {% for analysis in analyses %}
+        <tr>
+          <td><strong>{{ analysis.job_title or analysis.job_id }}</strong><div class="muted">{{ analysis.company_name or "" }}</div></td>
+          <td>{{ analysis.profile_name or analysis.profile_id }}</td>
+          <td><span class="score-pill">{{ analysis.score }}</span></td>
+          <td>{{ analysis.fit_level }}</td>
+          <td>{{ analysis.recommended_action }}</td>
+          <td>{{ analysis.recruiter_message or "" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="table-empty">Nenhuma analise IA salva.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

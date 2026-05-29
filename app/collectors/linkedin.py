@@ -1,3 +1,5 @@
+"""Modulo app/collectors/linkedin.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 import re
@@ -9,9 +11,11 @@ from app.domain.enums import ContactStatus
 
 
 class LinkedInCollector(BaseCollector):
+    """Coletor responsavel por buscar vagas na fonte LinkedInCollector."""
     source_name = "linkedin"
 
     def collect_jobs(self) -> list:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         jobs = []
         seen_urls: set[str] = set()
         for keyword in self.search_terms:
@@ -59,6 +63,7 @@ class LinkedInCollector(BaseCollector):
         return jobs
 
     def enrich(self, job):
+        """Executa a rotina enrich deste modulo."""
         html = self.http_client.get(job.detail_url).text
         soup = self.soup(html)
         description = compact_whitespace(

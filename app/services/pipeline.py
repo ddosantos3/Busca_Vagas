@@ -1,3 +1,5 @@
+"""Orquestra coleta, deduplicacao, persistencia e exportacao de vagas."""
+
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -20,7 +22,9 @@ from app.services.score_engine import ScoreEngine
 
 
 class PipelineService:
+    """Servico de aplicacao responsavel por coordenar regras de PipelineService."""
     def __init__(self, repository: SQLiteRepository, app_config: AppConfig | None = None) -> None:
+        """Funcao interna que apoia pipeline em init."""
         self.repository = repository
         self.app_config = app_config or get_app_config()
         self.http_client = ResilientHttpClient()
@@ -34,6 +38,7 @@ class PipelineService:
         self._active_run_id: str | None = None
 
     def _priority_window(self, now: datetime) -> str | None:
+        """Funcao interna que apoia pipeline em priority window."""
         current = now.strftime("%H:%M")
         for window in self.app_config.scheduler.priority_windows:
             start, end = window.split("-", maxsplit=1)
@@ -42,6 +47,7 @@ class PipelineService:
         return None
 
     def _run_log_path(self, run_id: str) -> Path:
+        """Funcao interna que apoia pipeline em run log path."""
         from app.core.config import get_runtime_settings
 
         settings = get_runtime_settings()
@@ -50,14 +56,17 @@ class PipelineService:
         return log_dir / f"{run_id}.log"
 
     def _write_run_log(self, run_id: str, message: str) -> None:
+        """Funcao interna que apoia pipeline em write run log."""
         timestamp = now_in_timezone(self.app_config.app.default_timezone).isoformat()
         with self._run_log_path(run_id).open("a", encoding="utf-8") as handle:
             handle.write(f"{timestamp} | {message}\n")
 
     def is_running(self) -> bool:
+        """verifica se running."""
         return self._run_lock.locked()
 
     def _resolve_search_terms(self, search_terms: list[str] | None = None) -> list[str]:
+        """Funcao interna que apoia pipeline em resolve search terms."""
         if search_terms:
             cleaned = [term.strip() for term in search_terms if term.strip()]
             if cleaned:
@@ -65,6 +74,7 @@ class PipelineService:
         return self.repository.get_search_profile(self.app_config.search.all_keywords)
 
     def _resolve_source_names(self, source_names: list[str] | None = None) -> list[str]:
+        """Funcao interna que apoia pipeline em resolve source names."""
         if source_names:
             cleaned = [name.strip() for name in source_names if name and name.strip()]
             if cleaned:
@@ -80,6 +90,8 @@ class PipelineService:
         source_names: list[str] | None = None,
         apply_analysis: bool = False,
     ) -> PipelineRun:
+        """Executa a rotina run deste modulo."""
+        # Lock evita duas coletas simultaneas gravando a mesma base SQLite.
         if not self._run_lock.acquire(blocking=False):
             raise RuntimeError("Ja existe uma coleta em andamento.")
 
@@ -106,9 +118,11 @@ class PipelineService:
         source_result_map: dict[str, dict] = {}
 
         try:
+            # Cada coletor recebe os termos ativos antes de chamar a fonte externa.
             for collector in selected_collectors:
                 collector.set_search_terms(active_search_terms)
 
+            # Coletores rodam em paralelo para reduzir o tempo percebido pelo usuario.
             with ThreadPoolExecutor(max_workers=max(1, min(4, len(selected_collectors)))) as executor:
                 future_map = {executor.submit(collector.collect): collector for collector in selected_collectors}
                 ordered_results = []
@@ -143,6 +157,7 @@ class PipelineService:
                     status = RunStatus.PARTIAL if all_jobs else RunStatus.FAILED
 
                 for job in result.jobs:
+                    # Deduplicacao da rodada evita contar/gravar a mesma vaga duas vezes.
                     if job.job_hash in seen_hashes:
                         run.counts.duplicate_hits += 1
                         continue
@@ -150,6 +165,7 @@ class PipelineService:
                     collector_impl = self.collector_map.get(job.source_name)
                     if apply_analysis and collector_impl and collector_impl.source_config.supports_detail:
                         try:
+                            # Enriquecimento detalhado e opcional para nao depender de todas as fontes.
                             job = collector_impl.enrich(job)
                         except Exception as exc:  # noqa: BLE001
                             self._write_run_log(run.run_id, f"Erro ao enriquecer {job.job_hash}: {exc}")
@@ -171,6 +187,7 @@ class PipelineService:
 
             matched_jobs: list[JobRecord] = []
             for job in all_jobs:
+                # O fluxo manual atual preserva resultados; filtros/score legados ficam opcionais.
                 if apply_analysis and job.is_valid:
                     job = self.score_engine.score(job)
                 elif not apply_analysis:
@@ -184,6 +201,7 @@ class PipelineService:
 
             exported_jobs = sorted(matched_jobs, key=lambda item: (item.published_at or item.collected_at), reverse=True)
             run.counts.exported_jobs = len(exported_jobs)
+            # Toda rodada gera Excel para uso externo e auditoria simples.
             run.export_path = self.exporter.export(run, exported_jobs)
             self._write_run_log(run.run_id, f"Excel salvo em {run.export_path}")
         except Exception as exc:  # noqa: BLE001
@@ -211,9 +229,11 @@ class PipelineService:
         source_names: list[str] | None = None,
         apply_analysis: bool = False,
     ) -> str:
+        """Executa a rotina run async deste modulo."""
         planned_run_id = run_id or uuid.uuid4().hex[:12]
 
         def target() -> None:
+            """Executa a coleta em thread separada sem bloquear a requisicao HTTP."""
             try:
                 self.run(
                     trigger=trigger,
@@ -230,6 +250,7 @@ class PipelineService:
         return planned_run_id
 
     def reprocess_existing(self, run_id: str | None = None) -> int:
+        """Executa a rotina reprocess existing deste modulo."""
         jobs = self.repository.reprocess_candidates(run_id)
         updated = 0
         for job in jobs:

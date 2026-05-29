@@ -1,3 +1,5 @@
+"""Fornece cliente HTTP resiliente usado pelos coletores externos."""
+
 from __future__ import annotations
 
 import httpx
@@ -5,7 +7,9 @@ from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_ex
 
 
 class ResilientHttpClient:
+    """Representa ResilientHttpClient dentro da arquitetura do projeto."""
     def __init__(self) -> None:
+        """Funcao interna que apoia http em init."""
         self.client = httpx.Client(
             follow_redirects=True,
             timeout=httpx.Timeout(20.0, connect=10.0),
@@ -22,10 +26,12 @@ class ResilientHttpClient:
         reraise=True,
     )
     def get(self, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+        """Executa a rotina get deste modulo."""
         response = self.client.get(url, params=params)
         response.raise_for_status()
         return response
 
     def close(self) -> None:
+        """Executa a rotina close deste modulo."""
         self.client.close()
 

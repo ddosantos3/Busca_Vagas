@@ -1,0 +1,76 @@
+{# Tela de configuracao, cadastro e classificacao de noticias/tendencias. #}
+{% extends "career_base.html" %}
+{% set heading = "Radar de noticias" %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2>Configuracao do radar</h2></div>
+  <form class="career-form" method="post" action="/career/news-radar/config">
+    <select name="profile_id" required>
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <textarea name="monitored_topics" placeholder="Temas monitorados">{{ news_config.monitored_topics or "" }}</textarea>
+    <textarea name="keywords" placeholder="Palavras-chave">{{ news_config.keywords or "" }}</textarea>
+    <textarea name="sources" placeholder="Fontes">{{ news_config.sources or "" }}</textarea>
+    <textarea name="official_blogs" placeholder="Blogs oficiais">{{ news_config.official_blogs or "" }}</textarea>
+    <textarea name="rss" placeholder="RSS">{{ news_config.rss or "" }}</textarea>
+    <input name="language" placeholder="Idioma" value="{{ news_config.language or '' }}">
+    <input name="region" placeholder="Pais/regiao" value="{{ news_config.region or '' }}">
+    <input name="frequency" placeholder="Frequencia de checagem" value="{{ news_config.frequency or '' }}">
+    <input name="min_relevance" type="number" min="0" max="100" placeholder="Relevancia minima" value="{{ news_config.min_relevance or 70 }}">
+    <textarea name="blocked_subjects" placeholder="Assuntos bloqueados">{{ news_config.blocked_subjects or "" }}</textarea>
+    <input type="hidden" name="auto_draft" value="0">
+    <label class="toggle"><input type="checkbox" name="auto_draft" value="1"><span>Gerar post como rascunho</span></label>
+    <input name="max_news_per_day" type="number" min="1" placeholder="Noticias por dia" value="{{ news_config.max_news_per_day or 10 }}">
+    <button class="btn btn-primary" type="submit">Salvar radar</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Adicionar noticia ou tendencia</h2></div>
+  <form class="career-form" method="post" action="/career/news-radar">
+    <select name="profile_id">
+      <option value="">Sem perfil</option>
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <input name="title" placeholder="Titulo" required>
+    <input name="source" placeholder="Fonte">
+    <input name="url" placeholder="URL">
+    <input name="published_at" placeholder="Data publicada">
+    <textarea name="summary" placeholder="Resumo"></textarea>
+    <textarea name="raw_content" placeholder="Conteudo bruto"></textarea>
+    <button class="btn btn-primary" type="submit">Salvar e classificar</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Coleta RSS</h2></div>
+  <form class="inline-form" method="post" action="/career/news-radar/collect">
+    <select name="profile_id">
+      {% for profile in profiles %}<option value="{{ profile.id }}">{{ profile.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-secondary" type="submit">Coletar fontes ativas</button>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-head"><h2>Noticias coletadas</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Titulo</th><th>Fonte</th><th>Score</th><th>Risco</th><th>Recomendacao</th></tr></thead>
+      <tbody>
+        {% for item in news %}
+        <tr>
+          <td><strong>{{ item.title }}</strong><div class="muted">{{ item.profile_connection or item.summary or "" }}</div></td>
+          <td>{{ item.source or "" }}</td>
+          <td><span class="score-pill">{{ item.relevance_score or 0 }}</span></td>
+          <td>{{ item.risk_level or "" }}</td>
+          <td>{{ item.recommendation or item.status }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="table-empty">Nenhuma noticia cadastrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

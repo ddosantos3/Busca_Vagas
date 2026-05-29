@@ -1,3 +1,5 @@
+"""Define a classe base e contratos para todos os coletores de vagas."""
+
 from __future__ import annotations
 
 import time
@@ -15,13 +17,16 @@ from app.domain.models import JobRecord, SourceCollectionResult
 
 
 class CollectorUnavailableError(RuntimeError):
+    """Representa CollectorUnavailableError dentro da arquitetura do projeto."""
     pass
 
 
 class BaseCollector(ABC):
+    """Coletor responsavel por buscar vagas na fonte BaseCollector."""
     source_name: str | None = None
 
     def __init__(self, app_config: AppConfig, source_config: SourceConfig, http_client: ResilientHttpClient) -> None:
+        """Funcao interna que apoia base em init."""
         self.app_config = app_config
         self.source_config = source_config
         self.http_client = http_client
@@ -31,9 +36,11 @@ class BaseCollector(ABC):
 
     @property
     def timezone(self) -> str:
+        """Executa a rotina timezone deste modulo."""
         return self.app_config.app.default_timezone
 
     def soup(self, html: str) -> BeautifulSoup:
+        """Executa a rotina soup deste modulo."""
         return BeautifulSoup(html, "html.parser")
 
     def build_job(
@@ -57,6 +64,7 @@ class BaseCollector(ABC):
         apply_url: str | None = None,
         raw_metadata: dict[str, Any] | None = None,
     ) -> JobRecord:
+        """monta job a partir dos dados disponiveis."""
         collected_at = collected_at or self.now
         return JobRecord(
             job_hash=stable_job_hash(self.source_name, title, company_name, detail_url, external_id=external_id),
@@ -91,6 +99,7 @@ class BaseCollector(ABC):
         )
 
     def collect(self) -> SourceCollectionResult:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         started = time.perf_counter()
         try:
             jobs = self.collect_jobs()
@@ -116,11 +125,14 @@ class BaseCollector(ABC):
 
     @abstractmethod
     def collect_jobs(self) -> list[JobRecord]:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         raise NotImplementedError
 
     def set_search_terms(self, search_terms: list[str] | None = None) -> None:
+        """define search terms."""
         resolved = search_terms or self.app_config.search.all_keywords
         self.search_terms = [term.strip() for term in resolved if term.strip()]
 
     def enrich(self, job: JobRecord) -> JobRecord:
+        """Executa a rotina enrich deste modulo."""
         return job

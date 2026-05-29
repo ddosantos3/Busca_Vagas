@@ -1,6 +1,148 @@
-# Buscador de Vagas Remotas
+# Career Growth Copilot
 
-Sistema profissional em Python para captação, filtragem, pontuação, priorização e visualização de vagas remotas em português do Brasil, com foco em suporte técnico.
+Sistema profissional em Python para captacao, filtragem, pontuacao, priorizacao e visualizacao de vagas, agora evoluido para uma plataforma configuravel de inteligencia profissional, oportunidades, networking, conteudo estrategico e posicionamento digital.
+
+## 0. Evolucao atual
+
+O projeto deixou de ser apenas um buscador de vagas e ganhou a base do **Agente de Oportunidades e Posicionamento Profissional**.
+
+O sistema agora cruza:
+
+- vagas e empresas;
+- perfis profissionais configuraveis;
+- criterios de busca por perfil;
+- fontes configuraveis;
+- noticias e tendencias;
+- rascunhos de conteudo;
+- contatos estrategicos;
+- logs de IA e publicacao;
+- aprovacao humana.
+
+Saidas disponiveis nesta fase:
+
+- analise inteligente de aderencia de vagas;
+- score IA de 0 a 100;
+- recomendacao de candidatura;
+- mensagem sugerida para recrutador;
+- rascunhos de posts para LinkedIn;
+- comentarios estrategicos;
+- radar de noticias;
+- sugestoes de networking;
+- central de aprovacao humana.
+- exportacoes JSON, CSV, Markdown e Excel das novas entidades.
+
+Rotas principais:
+
+- `/`: dashboard de busca de vagas existente;
+- `/career`: dashboard estrategico;
+- `/career/profiles`: perfis profissionais;
+- `/career/job-search-config`: configuracao de buscas;
+- `/career/source-config`: fontes;
+- `/career/ai-job-analysis`: analise IA de vagas;
+- `/career/news-radar`: noticias e tendencias;
+- `/career/content-strategy`: geracao de conteudo;
+- `/career/content-drafts`: rascunhos;
+- `/career/networking-targets`: networking estrategico;
+- `/career/approval-center`: aprovacao e logs.
+
+Exportacao via API:
+
+```text
+/api/career/export/profiles?format=json
+/api/career/export/ai_job_analysis?format=xlsx
+/api/career/export/news?format=csv
+/api/career/export/drafts?format=markdown
+/api/career/export/recruiter_targets?format=xlsx
+```
+
+### Arquitetura adicionada
+
+```text
+app/
+  agents/          # agentes de oportunidade, conteudo, noticias, networking, aprovacao e publicacao
+  ai/              # schemas, cliente LLM opcional e prompts versionados
+  integrations/    # RSS, LinkedIn API oficial futura, GitHub e importacao manual
+  services/        # pipelines de perfil, vagas, noticias, conteudo, aprovacao e networking
+  web/templates/   # telas do Career Growth Copilot
+```
+
+O SQLite e inicializado automaticamente com novas tabelas para:
+
+- `professional_profiles`
+- `job_search_configs`
+- `source_configs`
+- `news_items`
+- `ai_job_analysis`
+- `content_drafts`
+- `recruiter_targets`
+- `publishing_logs`
+- `ai_execution_logs`
+
+O script SQL equivalente esta em [`docs/sql/career_growth_schema.sql`](docs/sql/career_growth_schema.sql).
+
+### IA e OpenAI
+
+A camada de IA foi criada com `LangChain`, `LangGraph` preparado em dependencia, `langchain-openai`, prompts Markdown versionados e schemas Pydantic.
+
+Por seguranca operacional e para permitir testes locais, os agentes possuem heuristicas deterministicas quando `OPENAI_API_KEY` nao esta configurada. Com `ENABLE_AI_ANALYSIS=true` e chave OpenAI valida, o wrapper `app/ai/llm_client.py` fica pronto para acoplar chamadas LLM por prompt.
+
+### Aprovacao humana e LinkedIn
+
+O sistema nao e um bot automatico de LinkedIn.
+
+Regras implementadas:
+
+- nenhum comentario, convite ou mensagem direta e executado automaticamente;
+- rascunhos nascem como `DRAFT`;
+- publicacao/copia exige status `APPROVED`;
+- sem API oficial configurada, o fluxo permanece manual;
+- toda tentativa de copia/publicacao gera log em `publishing_logs`;
+- execucoes de IA geram log em `ai_execution_logs`.
+
+Status de conteudo:
+
+```text
+DRAFT -> REVIEW -> APPROVED -> COPIED/PUBLISHED -> ARCHIVED
+```
+
+### Como usar a nova camada
+
+1. Acesse `/career/profiles` e cadastre ou revise o perfil profissional.
+2. Acesse `/career/job-search-config` e crie uma busca vinculada ao perfil.
+3. Use `/` para coletar vagas ou cadastre fontes em `/career/source-config`.
+4. Acesse `/career/ai-job-analysis` e gere analises de aderencia.
+5. Use `/career/content-strategy` para gerar posts ou comentarios.
+6. Revise tudo em `/career/content-drafts` ou `/career/approval-center`.
+7. Aprove manualmente antes de copiar ou publicar por API oficial futura.
+
+### Variaveis novas
+
+```env
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+LANGCHAIN_TRACING_V2=false
+LANGCHAIN_API_KEY=
+LANGCHAIN_PROJECT=busca-vagas-career-copilot
+LINKEDIN_CLIENT_ID=
+LINKEDIN_CLIENT_SECRET=
+LINKEDIN_REDIRECT_URI=
+LINKEDIN_ACCESS_TOKEN=
+NEWS_API_KEY=
+SERPAPI_API_KEY=
+DATABASE_URL=sqlite:///./runtime/data/buscador.db
+ENABLE_SCHEDULER=false
+ENABLE_LINKEDIN_PUBLISHING=false
+ENABLE_AI_ANALYSIS=true
+```
+
+### Roadmap da evolucao
+
+1. Conectar prompts reais OpenAI para analises e geracao estruturada.
+2. Criar estrategia semanal com consolidacao de mercado.
+3. Adicionar exportacoes CSV/Markdown/JSON para as novas entidades.
+4. Evoluir para Postgres/Supabase quando houver multiusuario.
+5. Adicionar Docker, GitHub Actions e deploy Render/Railway/Oracle Cloud.
+6. Integrar LinkedIn somente por API oficial, OAuth e permissao explicita.
 
 ## 1. Entendimento da demanda
 
@@ -240,16 +382,68 @@ O dashboard cobre:
 
 ## 12. Como rodar
 
-### Instalação
+### Instalação no Windows
+
+Pré-requisito:
+
+- Python 3.11 ou superior instalado e disponível no terminal.
+
+No PowerShell, dentro da pasta do projeto, crie o ambiente virtual:
+
+```powershell
+python -m venv .venv
+```
+
+Ative o ambiente virtual:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Se o PowerShell bloquear a ativação por política de execução, rode:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Depois feche e abra o PowerShell novamente, entre na pasta do projeto e ative a `.venv` outra vez.
+
+Atualize o `pip`:
+
+```powershell
+python -m pip install --upgrade pip
+```
+
+Instale as dependências do projeto:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Alternativa pelo Prompt de Comando, se preferir usar `cmd`:
+
+```bat
+python -m venv .venv
+.\.venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Quando o ambiente estiver ativo, o terminal deve mostrar `(.venv)` antes do caminho.
+
+### Instalação em Linux, WSL ou macOS
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
 ### Subir aplicação
 
 ```bash
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 ### Subir aplicação por duplo clique no Windows
@@ -289,6 +483,12 @@ Principais variáveis:
 - `APP_LOG_DIR`
 - `APP_SCHEDULER_ENABLED`
 - `APP_SCHEDULER_CRON`
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+- `DATABASE_URL`
+- `ENABLE_AI_ANALYSIS`
+- `ENABLE_LINKEDIN_PUBLISHING`
+- `LINKEDIN_ACCESS_TOKEN`
 
 ## 14. Qualidade e confiabilidade
 
@@ -309,6 +509,16 @@ Principais variáveis:
 - busca manual usa query e respeita as fontes habilitadas na configuracao
 - endpoints de jobs respeitam persistência e filtros
 - smoke da API com item persistido
+- cadastro de perfil profissional
+- configuracao de busca por perfil
+- analise de vaga com schema valido
+- classificacao de baixa e alta aderencia
+- noticia irrelevante descartada
+- noticia relevante gerando rascunho
+- bloqueio de publicacao sem aprovacao
+- copia de conteudo aprovado com log
+- multi-perfil e perfil nao tech
+- bloqueio de automacao LinkedIn sem aprovacao
 
 ## 15. Segurança, compliance e riscos
 
@@ -319,6 +529,10 @@ Principais variáveis:
 - contatos só são gravados quando públicos
 - domínio só é identificado quando realmente observável
 - inferência não é mascarada como dado confirmado
+- nenhuma acao publica e executada sem aprovacao humana
+- LinkedIn opera em modo manual quando API oficial nao esta configurada
+- mensagens, comentarios e convites sao apenas sugestoes
+- rascunhos e publicacoes registram status e logs
 
 ### Riscos e trade-offs atuais
 
@@ -347,6 +561,8 @@ Este README já documenta:
 3. Introduzir autenticação opcional no dashboard para uso multiusuário local/rede.
 4. Adicionar fontes oficiais adicionais e integrações autenticadas somente quando houver caminho legítimo.
 5. Preparar migração opcional para Postgres e fila de jobs quando a escala crescer.
+6. Conectar LLMs aos prompts versionados e validar custo/tokens por execucao.
+7. Expandir exportacoes das novas entidades para CSV, Markdown e JSON.
 
 ## 18. Commits semânticos sugeridos por etapa
 

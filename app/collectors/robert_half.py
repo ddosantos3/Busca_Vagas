@@ -1,3 +1,5 @@
+"""Modulo app/collectors/robert_half.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from app.collectors.base import BaseCollector
@@ -6,9 +8,11 @@ from app.domain.enums import ContactStatus
 
 
 class RobertHalfCollector(BaseCollector):
+    """Coletor responsavel por buscar vagas na fonte RobertHalfCollector."""
     source_name = "roberthalf"
 
     def collect_jobs(self) -> list:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         jobs = []
         seen_urls: set[str] = set()
         for keyword in self.search_terms:
@@ -50,6 +54,7 @@ class RobertHalfCollector(BaseCollector):
         return jobs
 
     def enrich(self, job):
+        """Executa a rotina enrich deste modulo."""
         html = self.http_client.get(job.detail_url).text
         soup = self.soup(html)
         title = soup.select_one("h1")

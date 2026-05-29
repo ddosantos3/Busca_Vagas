@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Layout base compartilhado pelas telas do Career Growth Copilot. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title or "Career Growth Copilot" }}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <!-- Shell sem sidebar fixa: todas as telas Career usam conteudo centralizado. -->
+  <div class="shell shell-full">
+    <main class="main">
+      <!-- Cabecalho comum com atalhos para dashboard, perfis e aprovacao. -->
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Career Growth Copilot</p>
+          <h1>{{ heading or "Agente de Oportunidades" }}</h1>
+        </div>
+        <nav class="career-nav">
+          <a class="btn btn-ghost" href="/">Busca atual</a>
+          <a class="btn btn-ghost" href="/career">Dashboard</a>
+          <a class="btn btn-ghost" href="/career/profiles">Perfis</a>
+          <a class="btn btn-ghost" href="/career/approval-center">Aprovacao</a>
+        </nav>
+      </header>
+      <!-- Subnavegacao operacional para modulos do Career Growth Copilot. -->
+      <nav class="career-subnav">
+        <a href="/career/job-search-config">Busca</a>
+        <a href="/career/source-config">Fontes</a>
+        <a href="/career/ai-job-analysis">Analise IA</a>
+        <a href="/career/news-radar">Noticias</a>
+        <a href="/career/content-strategy">Conteudo</a>
+        <a href="/career/content-drafts">Rascunhos</a>
+        <a href="/career/networking-targets">Networking</a>
+      </nav>
+      <!-- Conteudo especifico de cada tela e injetado pelos templates filhos. -->
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

@@ -1,3 +1,4 @@
+/* Tokens globais: centralizam cores, sombras e raios usados por todo o dashboard. */
 :root {
   --bg: #f2f6fb;
   --panel: rgba(255, 255, 255, 0.84);
@@ -13,10 +14,12 @@
   --radius-sm: 14px;
 }
 
+/* Reset simples para manter tamanhos previsiveis entre navegadores. */
 * {
   box-sizing: border-box;
 }
 
+/* Base visual da pagina principal, com fundo claro e tipografia do sistema. */
 body {
   margin: 0;
   min-height: 100vh;
@@ -28,11 +31,13 @@ body {
     linear-gradient(180deg, #f9fbfe 0%, #eef4fa 100%);
 }
 
+/* Links herdam a cor do contexto para manter consistencia visual. */
 a {
   color: inherit;
   text-decoration: none;
 }
 
+/* Controles de formulario usam a mesma fonte da aplicacao. */
 button,
 input,
 select,
@@ -40,6 +45,7 @@ textarea {
   font: inherit;
 }
 
+/* Shell principal que organiza sidebar/conteudo quando existir e layout full-width. */
 .shell {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -53,6 +59,7 @@ textarea {
   margin: 0 auto;
 }
 
+/* Cards e paineis compartilham a mesma linguagem visual do produto. */
 .brand,
 .panel,
 .metric-card,
@@ -125,6 +132,7 @@ textarea {
   color: var(--brand-strong);
 }
 
+/* Bloco de busca manual no topo do dashboard de vagas. */
 .search-query-input {
   width: 100%;
   padding: 14px 16px;
@@ -134,12 +142,14 @@ textarea {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
+/* Estado de foco ajuda o usuario a perceber onde esta digitando. */
 .search-query-input:focus {
   outline: none;
   border-color: rgba(11, 110, 153, 0.42);
   box-shadow: 0 0 0 4px rgba(11, 110, 153, 0.08);
 }
 
+/* Painel que agrupa campo de busca e filtros manuais. */
 .search-toolbar-panel {
   display: grid;
   gap: 16px;
@@ -173,6 +183,7 @@ textarea {
   margin-bottom: 12px;
 }
 
+/* Indicador textual da ultima execucao do pipeline. */
 .sync-pill {
   border-radius: 16px;
   padding: 12px 14px;
@@ -207,6 +218,7 @@ textarea {
   white-space: nowrap;
 }
 
+/* Conteudo principal em coluna com espacos consistentes entre secoes. */
 .main {
   display: flex;
   flex-direction: column;
@@ -233,6 +245,103 @@ textarea {
   align-items: center;
 }
 
+/* Navegacao da area Career Growth Copilot. */
+.career-nav,
+.career-subnav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.career-subnav {
+  padding: 12px 4px;
+}
+
+.career-subnav a {
+  color: var(--brand-strong);
+  font-weight: 700;
+  padding: 8px 10px;
+}
+
+/* Cards de indicadores estrategicos da area /career. */
+.career-metrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* Formularios administrativos usados nas telas do Career Copilot. */
+.career-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.career-form.single-column {
+  grid-template-columns: 1fr;
+}
+
+.career-form input,
+.career-form select,
+.career-form textarea,
+.inline-form input,
+.inline-form select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(17, 37, 61, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.career-form textarea {
+  min-height: 120px;
+}
+
+.career-form button,
+.career-form .toggle {
+  align-self: stretch;
+}
+
+/* Formularios compactos para acoes simples como coleta RSS. */
+.inline-form {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Listas verticais de acoes e rascunhos. */
+.stack-list,
+.draft-list {
+  display: grid;
+  gap: 14px;
+}
+
+/* Item individual de rascunho, sem aninhar outro card completo dentro dele. */
+.draft-item {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.draft-actions {
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.draft-actions form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.draft-actions input {
+  min-width: 180px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(17, 37, 61, 0.12);
+}
+
 .toolbar {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -257,6 +366,7 @@ textarea {
   font-size: 1.6rem;
 }
 
+/* Grade operacional que divide tabela principal e painel lateral de detalhes. */
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) 380px;
@@ -268,6 +378,7 @@ textarea {
   gap: 16px;
 }
 
+/* Formularios de filtro da busca de vagas. */
 .filters-form {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -300,6 +411,7 @@ textarea {
   width: auto;
 }
 
+/* Tabelas operacionais de vagas, noticias, contatos e logs. */
 .table-wrap {
   overflow: auto;
 }
@@ -340,11 +452,13 @@ tbody tr.is-selected {
   margin-top: 14px;
 }
 
+/* Painel lateral fixo usado para detalhes da vaga selecionada. */
 .detail-panel {
   position: sticky;
   top: 24px;
 }
 
+/* Componentes visuais do detalhe de vaga. */
 .job-detail {
   display: grid;
   gap: 16px;
@@ -394,6 +508,7 @@ tbody tr.is-selected {
   border: 1px solid rgba(11, 110, 153, 0.08);
 }
 
+/* Botoes padronizados para acoes primarias, secundarias e neutras. */
 .btn {
   border: 0;
   border-radius: 14px;
@@ -421,6 +536,7 @@ tbody tr.is-selected {
   background: rgba(17, 37, 61, 0.05);
 }
 
+/* Badges compactos de score, status e estado do motor de filtros. */
 .score-pill {
   display: inline-flex;
   padding: 6px 10px;
@@ -463,6 +579,7 @@ textarea {
   resize: vertical;
 }
 
+/* Responsividade para telas grandes intermediarias. */
 @media (max-width: 1400px) {
   .filters-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -471,8 +588,14 @@ textarea {
   .embedded-filters .filters-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .career-metrics,
+  .career-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
+/* Responsividade para tablets e telas menores. */
 @media (max-width: 1100px) {
   .shell,
   .workspace {
@@ -486,8 +609,14 @@ textarea {
   .results-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .career-metrics,
+  .career-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
+/* Responsividade mobile: tudo vira uma coluna legivel. */
 @media (max-width: 760px) {
   .shell {
     padding: 14px;
@@ -506,11 +635,21 @@ textarea {
 
   .results-strip,
   .filters-form,
-  .detail-grid {
+  .detail-grid,
+  .career-metrics,
+  .career-form,
+  .inline-form {
     grid-template-columns: 1fr;
   }
 
   .embedded-filters .filters-form {
     grid-template-columns: 1fr;
+  }
+
+  .career-nav,
+  .career-subnav,
+  .inline-form {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
