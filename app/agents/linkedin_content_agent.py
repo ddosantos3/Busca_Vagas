@@ -1,3 +1,5 @@
+"""Modulo app/agents/linkedin_content_agent.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -21,6 +23,7 @@ class LinkedInContentAgent:
         origin: str = "",
         cta: str | None = None,
     ) -> LinkedInContentResult:
+        """gera generate como rascunho ou resposta estruturada."""
         profile_name = str(profile.get("name") or "perfil profissional")
         tone = str(profile.get("communication_tone") or "profissional, direto e humano")
         hashtags = split_terms(profile.get("default_hashtags"))[:6]
@@ -69,6 +72,7 @@ class LinkedInContentAgent:
         )
 
     def generate_comment(self, *, profile: dict[str, Any], post_topic: str, context: str) -> str:
+        """gera generate comment como rascunho ou resposta estruturada."""
         skills = split_terms(profile.get("primary_skills"))[:3]
         skill_text = ", ".join(skills) if skills else "experiencia pratica"
         return (
@@ -78,6 +82,7 @@ class LinkedInContentAgent:
         )
 
     def _opening(self, source_type: str, topic: str) -> str:
+        """Funcao interna que apoia linkedin_content_agent em opening."""
         if source_type == "news":
             return f"Uma noticia sobre {topic} merece uma leitura pratica."
         if source_type == "job":

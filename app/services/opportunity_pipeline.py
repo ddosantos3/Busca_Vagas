@@ -1,3 +1,5 @@
+"""Modulo app/services/opportunity_pipeline.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 import json
@@ -8,11 +10,14 @@ from app.repositories.sqlite import SQLiteRepository
 
 
 class OpportunityPipeline:
+    """Pipeline que orquestra etapas de OpportunityPipeline."""
     def __init__(self, repository: SQLiteRepository, orchestrator: CareerOrchestrator | None = None) -> None:
+        """Funcao interna que apoia opportunity_pipeline em init."""
         self.repository = repository
         self.orchestrator = orchestrator or CareerOrchestrator()
 
     def analyze_job(self, job_id: str, profile_id: int, search_config_id: int | None = None) -> dict[str, Any]:
+        """analisa analyze job e devolve uma recomendacao estruturada."""
         job = self.repository.get_job(job_id)
         profile = self.repository.get_professional_profile(profile_id)
         if not job:
@@ -93,5 +98,6 @@ class OpportunityPipeline:
         return {"analysis": saved, "content_draft": draft}
 
     def analyze_recent_jobs(self, profile_id: int, min_original_score: int = 0, limit: int = 25) -> list[dict[str, Any]]:
+        """analisa analyze recent jobs e devolve uma recomendacao estruturada."""
         jobs, _ = self.repository.list_jobs(min_score=min_original_score, valid_only=True, page=1, page_size=limit)
         return [self.analyze_job(job.job_hash, profile_id) for job in jobs]

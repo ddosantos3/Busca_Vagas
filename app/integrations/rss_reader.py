@@ -1,3 +1,5 @@
+"""Modulo app/integrations/rss_reader.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -5,9 +7,10 @@ from typing import Any
 
 
 class RSSReader:
-    """Reads RSS feeds using feedparser when installed."""
+    """Le feeds RSS usando feedparser quando a dependencia esta instalada."""
 
     def read(self, url: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Executa a rotina read deste modulo."""
         try:
             import feedparser
         except ImportError as exc:

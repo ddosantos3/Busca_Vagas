@@ -1,3 +1,5 @@
+"""Modulo tests/test_filter_score.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -12,13 +14,16 @@ from app.services.score_engine import ScoreEngine
 
 
 class DummyCollector(BaseCollector):
+    """Coletor responsavel por buscar vagas na fonte DummyCollector."""
     source_name = "geekhunter"
 
     def collect_jobs(self) -> list[JobRecord]:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         return []
 
 
 def build_job(**overrides) -> JobRecord:
+    """monta job a partir dos dados disponiveis."""
     config = get_app_config()
     collector = DummyCollector(config, config.source_by_name("geekhunter"), ResilientHttpClient())
     now = now_in_timezone(config.app.default_timezone)
@@ -39,6 +44,7 @@ def build_job(**overrides) -> JobRecord:
 
 
 def test_filter_engine_accepts_target_job() -> None:
+    """Valida o comportamento esperado para filter engine accepts target job."""
     engine = FilterEngine(get_app_config())
     job = build_job()
 
@@ -49,6 +55,7 @@ def test_filter_engine_accepts_target_job() -> None:
 
 
 def test_score_engine_assigns_expected_bonus() -> None:
+    """Valida o comportamento esperado para score engine assigns expected bonus."""
     filter_engine = FilterEngine(get_app_config())
     score_engine = ScoreEngine(get_app_config())
     job = filter_engine.apply(build_job())

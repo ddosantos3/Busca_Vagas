@@ -1,3 +1,5 @@
+"""Gera planilhas Excel com os resultados das execucoes de vagas."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -11,12 +13,15 @@ from app.domain.models import JobRecord, PipelineRun
 
 
 class ExcelExporter:
+    """Representa ExcelExporter dentro da arquitetura do projeto."""
     def __init__(self) -> None:
+        """Funcao interna que apoia exporter em init."""
         settings = get_runtime_settings()
         self.export_dir = Path(settings.export_dir)
         self.export_dir.mkdir(parents=True, exist_ok=True)
 
     def export(self, run: PipelineRun, jobs: list[JobRecord]) -> str:
+        """Executa a rotina export deste modulo."""
         workbook = Workbook()
         jobs_sheet = workbook.active
         jobs_sheet.title = "vagas"

@@ -1,3 +1,5 @@
+"""Calcula o score tradicional das vagas aprovadas pelo filtro."""
+
 from __future__ import annotations
 
 from app.core.config import AppConfig
@@ -6,14 +8,18 @@ from app.domain.models import JobRecord, ScoreBreakdownItem
 
 
 class ScoreEngine:
+    """Representa ScoreEngine dentro da arquitetura do projeto."""
     def __init__(self, app_config: AppConfig) -> None:
+        """Funcao interna que apoia score_engine em init."""
         self.config = app_config
         self.now = now_in_timezone(app_config.app.default_timezone)
 
     def _add_rule(self, breakdown: list[ScoreBreakdownItem], rule_id: str, label: str, points: int, evidence: str) -> None:
+        """Funcao interna que apoia score_engine em add rule."""
         breakdown.append(ScoreBreakdownItem(rule_id=rule_id, label=label, points=points, evidence=evidence))
 
     def score(self, job: JobRecord) -> JobRecord:
+        """Executa a rotina score deste modulo."""
         now = now_in_timezone(self.config.app.default_timezone)
         breakdown: list[ScoreBreakdownItem] = []
         weights = self.config.score.weights

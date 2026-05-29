@@ -1,3 +1,5 @@
+"""Modulo app/agents/career_orchestrator.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -20,12 +22,14 @@ class CareerOrchestrator:
         news_agent: NewsIntelligenceAgent | None = None,
         recruiter_agent: RecruiterStrategyAgent | None = None,
     ) -> None:
+        """Funcao interna que apoia career_orchestrator em init."""
         self.job_fit_agent = job_fit_agent or JobFitAgent()
         self.content_agent = content_agent or LinkedInContentAgent()
         self.news_agent = news_agent or NewsIntelligenceAgent()
         self.recruiter_agent = recruiter_agent or RecruiterStrategyAgent()
 
     def process_job(self, job: Any, profile: dict[str, Any], search_config: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Executa a rotina process job deste modulo."""
         analysis = self.job_fit_agent.analyze(job, profile, search_config)
         content = None
         recruiter = None
@@ -56,6 +60,7 @@ class CareerOrchestrator:
         profile: dict[str, Any],
         search_config: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """Executa a rotina process news deste modulo."""
         intelligence = self.news_agent.classify(news, profile, search_config)
         content = None
         if intelligence.relevance_score >= 70:
@@ -73,6 +78,7 @@ class CareerOrchestrator:
         }
 
     def process_manual_topic(self, topic: str, profile: dict[str, Any], context: str = "") -> dict[str, Any]:
+        """Executa a rotina process manual topic deste modulo."""
         content = self.content_agent.generate(
             profile=profile,
             source_type="manual",

@@ -12,3 +12,5 @@
 - `.env.example`, `requirements.txt`, `config/defaults.toml`, README e AGENTS local atualizados.
 - Testes adicionados em `tests/test_career_copilot.py`.
 - Validacao executada: `python3 -m compileall app && python3 -m pytest -q` com 19 testes aprovados.
+- README atualizado com instrucoes de criacao de ambiente virtual no Windows, ativacao via PowerShell/CMD e instalacao do `requirements.txt`.
+- Codigo documentado com docstrings em todos os modulos/classes/funcoes Python e comentarios explicativos em configuracoes, frontend, SQL, `.env.example`, `requirements.txt`, `pytest.ini` e `iniciar_app.bat`.

@@ -1,1 +1,1 @@
-"""External integrations for allowed sources and official APIs."""
+"""Integracoes externas permitidas, incluindo fontes publicas e APIs oficiais."""

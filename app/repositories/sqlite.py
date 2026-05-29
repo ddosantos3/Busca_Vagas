@@ -1,3 +1,5 @@
+"""Centraliza o schema SQLite e todas as operacoes de persistencia local."""
+
 from __future__ import annotations
 
 import json
@@ -14,7 +16,9 @@ from app.domain.models import DashboardSummary, JobRecord, PipelineRun, RunCount
 
 
 class SQLiteRepository:
+    """Representa SQLiteRepository dentro da arquitetura do projeto."""
     def __init__(self, db_path: str | None = None) -> None:
+        """Funcao interna que apoia sqlite em init."""
         settings = get_runtime_settings()
         self.db_path = db_path or self._resolve_db_path(settings.database_url, settings.data_dir)
         self._write_lock = threading.Lock()
@@ -22,21 +26,26 @@ class SQLiteRepository:
         self.initialize()
 
     def _resolve_db_path(self, database_url: str, data_dir: str) -> str:
+        """Funcao interna que apoia sqlite em resolve db path."""
         if database_url.startswith("sqlite:///"):
             raw_path = database_url.replace("sqlite:///", "", 1)
             return str(Path(raw_path))
         return str(Path(data_dir) / "buscador.db")
 
     def _now_iso(self) -> str:
+        """Funcao interna que apoia sqlite em now iso."""
         return datetime.now(UTC).isoformat()
 
     def _connect(self) -> sqlite3.Connection:
+        """Funcao interna que apoia sqlite em connect."""
         connection = sqlite3.connect(self.db_path, check_same_thread=False)
         connection.row_factory = sqlite3.Row
         return connection
 
     def initialize(self) -> None:
+        """Executa a rotina initialize deste modulo."""
         with self._connect() as connection:
+            # O schema e idempotente: pode rodar varias vezes sem apagar dados existentes.
             connection.executescript(
                 """
                 PRAGMA journal_mode=WAL;
@@ -325,16 +334,21 @@ class SQLiteRepository:
                 """
             )
             connection.commit()
+        # Cria o perfil inicial apenas quando o banco ainda nao tem perfis cadastrados.
         self.seed_initial_profile()
 
     def _row_to_dict(self, row: sqlite3.Row | None) -> dict[str, Any] | None:
+        """Funcao interna que apoia sqlite em row to dict."""
         return dict(row) if row else None
 
     def _rows_to_dicts(self, rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
+        """Funcao interna que apoia sqlite em rows to dicts."""
         return [dict(row) for row in rows]
 
     def _insert_record(self, table: str, allowed_fields: list[str], payload: dict[str, Any]) -> dict[str, Any]:
+        """Funcao interna que apoia sqlite em insert record."""
         now = self._now_iso()
+        # Allowlist protege contra campos inesperados vindos de formularios ou APIs.
         data = {field: payload.get(field) for field in allowed_fields if field in payload}
         if "created_at" in allowed_fields:
             data.setdefault("created_at", now)
@@ -352,6 +366,8 @@ class SQLiteRepository:
         return dict(row)
 
     def _update_record(self, table: str, record_id: int, allowed_fields: list[str], payload: dict[str, Any]) -> dict[str, Any] | None:
+        """Funcao interna que apoia sqlite em update record."""
+        # Atualiza somente colunas conhecidas da tabela para evitar SQL dinamico inseguro.
         data = {field: payload.get(field) for field in allowed_fields if field in payload}
         if "updated_at" in allowed_fields:
             data["updated_at"] = self._now_iso()
@@ -366,12 +382,14 @@ class SQLiteRepository:
         return dict(row) if row else None
 
     def get_record_by_id(self, table: str, record_id: int) -> dict[str, Any] | None:
+        """busca e retorna record by id."""
         with self._connect() as connection:
             row = connection.execute(f"SELECT * FROM {table} WHERE id = ?", (record_id,)).fetchone()
         return self._row_to_dict(row)
 
     @property
     def profile_fields(self) -> list[str]:
+        """Executa a rotina profile fields deste modulo."""
         return [
             "name",
             "area",
@@ -402,10 +420,12 @@ class SQLiteRepository:
         ]
 
     def seed_initial_profile(self) -> None:
+        """Executa a rotina seed initial profile deste modulo."""
         with self._connect() as connection:
             existing = connection.execute("SELECT COUNT(*) FROM professional_profiles").fetchone()[0]
         if existing:
             return
+        # Perfil Douglas serve como exemplo inicial e nao impede cadastro de outros nichos.
         self.create_professional_profile(
             {
                 "name": "Douglas - Tech/IA/SQL",
@@ -476,6 +496,7 @@ class SQLiteRepository:
         )
 
     def list_professional_profiles(self, active_only: bool = False) -> list[dict[str, Any]]:
+        """lista registros de professional profiles."""
         where = "WHERE is_active = 1" if active_only else ""
         with self._connect() as connection:
             rows = connection.execute(
@@ -484,9 +505,11 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def get_professional_profile(self, profile_id: int) -> dict[str, Any] | None:
+        """busca e retorna professional profile."""
         return self.get_record_by_id("professional_profiles", profile_id)
 
     def get_default_profile(self) -> dict[str, Any] | None:
+        """busca e retorna default profile."""
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT * FROM professional_profiles WHERE is_default = 1 ORDER BY id LIMIT 1"
@@ -498,6 +521,7 @@ class SQLiteRepository:
         return self._row_to_dict(row)
 
     def create_professional_profile(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """cria um novo registro de professional profile."""
         data = {**payload}
         if data.get("is_default"):
             with self._write_lock, self._connect() as connection:
@@ -506,6 +530,7 @@ class SQLiteRepository:
         return self._insert_record("professional_profiles", self.profile_fields, data)
 
     def update_professional_profile(self, profile_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """atualiza os dados de professional profile."""
         data = {**payload}
         if data.get("is_default"):
             with self._write_lock, self._connect() as connection:
@@ -514,6 +539,7 @@ class SQLiteRepository:
         return self._update_record("professional_profiles", profile_id, self.profile_fields, data)
 
     def set_default_profile(self, profile_id: int) -> dict[str, Any] | None:
+        """define default profile."""
         with self._write_lock, self._connect() as connection:
             connection.execute("UPDATE professional_profiles SET is_default = 0")
             connection.execute(
@@ -525,6 +551,7 @@ class SQLiteRepository:
 
     @property
     def job_search_config_fields(self) -> list[str]:
+        """Executa a rotina job search config fields deste modulo."""
         return [
             "profile_id",
             "name",
@@ -553,12 +580,15 @@ class SQLiteRepository:
         ]
 
     def create_job_search_config(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """cria um novo registro de job search config."""
         return self._insert_record("job_search_configs", self.job_search_config_fields, payload)
 
     def update_job_search_config(self, config_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """atualiza os dados de job search config."""
         return self._update_record("job_search_configs", config_id, self.job_search_config_fields, payload)
 
     def list_job_search_configs(self, profile_id: int | None = None, active_only: bool = False) -> list[dict[str, Any]]:
+        """lista registros de job search configs."""
         conditions: list[str] = []
         params: list[Any] = []
         if profile_id:
@@ -581,10 +611,12 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def get_job_search_config(self, config_id: int) -> dict[str, Any] | None:
+        """busca e retorna job search config."""
         return self.get_record_by_id("job_search_configs", config_id)
 
     @property
     def source_config_fields(self) -> list[str]:
+        """Executa a rotina source config fields deste modulo."""
         return [
             "name",
             "source_type",
@@ -604,12 +636,15 @@ class SQLiteRepository:
         ]
 
     def create_source_config(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """cria um novo registro de source config."""
         return self._insert_record("source_configs", self.source_config_fields, payload)
 
     def update_source_config(self, source_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """atualiza os dados de source config."""
         return self._update_record("source_configs", source_id, self.source_config_fields, payload)
 
     def list_source_configs(self, active_only: bool = False, source_type: str | None = None) -> list[dict[str, Any]]:
+        """lista registros de source configs."""
         conditions: list[str] = []
         params: list[Any] = []
         if active_only:
@@ -623,9 +658,11 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def get_source_config(self, source_id: int) -> dict[str, Any] | None:
+        """busca e retorna source config."""
         return self.get_record_by_id("source_configs", source_id)
 
     def create_news_item(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """cria um novo registro de news item."""
         fields = [
             "profile_id",
             "title",
@@ -646,6 +683,7 @@ class SQLiteRepository:
         return self._insert_record("news_items", fields, data)
 
     def update_news_item(self, news_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """atualiza os dados de news item."""
         fields = [
             "profile_id",
             "title",
@@ -664,6 +702,7 @@ class SQLiteRepository:
         return self._update_record("news_items", news_id, fields, payload)
 
     def list_news_items(self, profile_id: int | None = None, min_score: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        """lista registros de news items."""
         conditions: list[str] = []
         params: list[Any] = []
         if profile_id:
@@ -684,9 +723,11 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def get_news_item(self, news_id: int) -> dict[str, Any] | None:
+        """busca e retorna news item."""
         return self.get_record_by_id("news_items", news_id)
 
     def save_ai_job_analysis(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """salva dados de ai job analysis."""
         fields = [
             "job_id",
             "profile_id",
@@ -708,6 +749,7 @@ class SQLiteRepository:
         return self._insert_record("ai_job_analysis", fields, data)
 
     def list_ai_job_analysis(self, profile_id: int | None = None, job_id: str | None = None) -> list[dict[str, Any]]:
+        """lista registros de ai job analysis."""
         conditions: list[str] = []
         params: list[Any] = []
         if profile_id:
@@ -734,6 +776,7 @@ class SQLiteRepository:
 
     @property
     def content_draft_fields(self) -> list[str]:
+        """Executa a rotina content draft fields deste modulo."""
         return [
             "profile_id",
             "source_type",
@@ -764,6 +807,7 @@ class SQLiteRepository:
         ]
 
     def create_content_draft(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """cria um novo registro de content draft."""
         data = {
             "status": "DRAFT",
             "platform": "linkedin",
@@ -773,9 +817,11 @@ class SQLiteRepository:
         return self._insert_record("content_drafts", self.content_draft_fields, data)
 
     def get_content_draft(self, draft_id: int) -> dict[str, Any] | None:
+        """busca e retorna content draft."""
         return self.get_record_by_id("content_drafts", draft_id)
 
     def list_content_drafts(self, profile_id: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        """lista registros de content drafts."""
         conditions: list[str] = []
         params: list[Any] = []
         if profile_id:
@@ -799,6 +845,7 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def update_content_draft(self, draft_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """atualiza os dados de content draft."""
         return self._update_record("content_drafts", draft_id, self.content_draft_fields, payload)
 
     def update_content_draft_status(
@@ -809,6 +856,7 @@ class SQLiteRepository:
         actor: str | None = None,
         rejection_reason: str | None = None,
     ) -> dict[str, Any] | None:
+        """atualiza os dados de content draft status."""
         now = self._now_iso()
         payload: dict[str, Any] = {"status": status, "updated_at": now}
         if status == "APPROVED":
@@ -825,6 +873,7 @@ class SQLiteRepository:
 
     @property
     def recruiter_target_fields(self) -> list[str]:
+        """Executa a rotina recruiter target fields deste modulo."""
         return [
             "profile_id",
             "name",
@@ -848,13 +897,16 @@ class SQLiteRepository:
         ]
 
     def create_recruiter_target(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """cria um novo registro de recruiter target."""
         data = {"status": "A_MAPEAR", "created_at": self._now_iso(), **payload}
         return self._insert_record("recruiter_targets", self.recruiter_target_fields, data)
 
     def update_recruiter_target(self, target_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """atualiza os dados de recruiter target."""
         return self._update_record("recruiter_targets", target_id, self.recruiter_target_fields, payload)
 
     def list_recruiter_targets(self, profile_id: int | None = None, status: str | None = None) -> list[dict[str, Any]]:
+        """lista registros de recruiter targets."""
         conditions: list[str] = []
         params: list[Any] = []
         if profile_id:
@@ -880,6 +932,7 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def log_publishing_action(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """executa o fluxo seguro de publicacao apenas quando permitido."""
         fields = [
             "content_draft_id",
             "platform",
@@ -894,6 +947,7 @@ class SQLiteRepository:
         return self._insert_record("publishing_logs", fields, data)
 
     def list_publishing_logs(self, draft_id: int | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        """lista registros de publishing logs."""
         where = "WHERE content_draft_id = ?" if draft_id else ""
         params: list[Any] = [draft_id] if draft_id else []
         params.append(limit)
@@ -905,6 +959,7 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def log_ai_execution(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Executa a rotina log ai execution deste modulo."""
         fields = [
             "agent_name",
             "profile_id",
@@ -922,6 +977,7 @@ class SQLiteRepository:
         return self._insert_record("ai_execution_logs", fields, data)
 
     def list_ai_execution_logs(self, limit: int = 50) -> list[dict[str, Any]]:
+        """lista registros de ai execution logs."""
         with self._connect() as connection:
             rows = connection.execute(
                 "SELECT * FROM ai_execution_logs ORDER BY created_at DESC LIMIT ?",
@@ -930,6 +986,7 @@ class SQLiteRepository:
         return self._rows_to_dicts(rows)
 
     def get_career_dashboard_summary(self) -> dict[str, int]:
+        """busca e retorna career dashboard summary."""
         with self._connect() as connection:
             return {
                 "total_jobs": connection.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
@@ -948,6 +1005,7 @@ class SQLiteRepository:
             }
 
     def _serialize_job(self, job: JobRecord) -> dict[str, Any]:
+        """Funcao interna que apoia sqlite em serialize job."""
         return {
             "job_hash": job.job_hash,
             "source_name": job.source_name,
@@ -994,6 +1052,7 @@ class SQLiteRepository:
         }
 
     def _deserialize_job(self, row: sqlite3.Row) -> JobRecord:
+        """Funcao interna que apoia sqlite em deserialize job."""
         return JobRecord.model_validate(
             {
                 **dict(row),
@@ -1008,8 +1067,10 @@ class SQLiteRepository:
         )
 
     def upsert_job(self, job: JobRecord) -> None:
+        """Executa a rotina upsert job deste modulo."""
         payload = self._serialize_job(job)
         with self._write_lock, self._connect() as connection:
+            # Reinsere ou atualiza uma vaga mantendo o primeiro avistamento original.
             connection.execute(
                 """
                 INSERT INTO jobs (
@@ -1080,6 +1141,7 @@ class SQLiteRepository:
             connection.commit()
 
     def get_job(self, job_hash: str) -> JobRecord | None:
+        """busca e retorna job."""
         with self._connect() as connection:
             row = connection.execute("SELECT * FROM jobs WHERE job_hash = ?", (job_hash,)).fetchone()
         return self._deserialize_job(row) if row else None
@@ -1102,6 +1164,8 @@ class SQLiteRepository:
         page_size: int = 25,
         sort: str = "score_desc",
     ) -> tuple[list[JobRecord], int]:
+        """lista registros de jobs."""
+        # Cada filtro opcional adiciona uma condicao SQL parametrizada.
         conditions: list[str] = []
         params: list[Any] = []
         if run_id:
@@ -1147,6 +1211,7 @@ class SQLiteRepository:
             "company_asc": "company_name ASC, score DESC",
             "source_asc": "source_label ASC, datetime(published_at) DESC",
         }
+        # O campo de ordenacao vem de uma allowlist fixa para evitar SQL arbitrario.
         order_clause = sort_map.get(sort, sort_map["score_desc"])
         offset = (page - 1) * page_size
 
@@ -1159,6 +1224,7 @@ class SQLiteRepository:
         return [self._deserialize_job(row) for row in rows], total
 
     def update_job_state(self, job_hash: str, *, status: str | None = None, notes: str | None = None) -> JobRecord | None:
+        """atualiza os dados de job state."""
         updates: list[str] = []
         params: list[Any] = []
         if status is not None:
@@ -1179,6 +1245,7 @@ class SQLiteRepository:
         return self.get_job(job_hash)
 
     def start_run(self, run: PipelineRun) -> None:
+        """Executa a rotina start run deste modulo."""
         with self._write_lock, self._connect() as connection:
             connection.execute(
                 """
@@ -1202,6 +1269,7 @@ class SQLiteRepository:
             connection.commit()
 
     def finish_run(self, run: PipelineRun) -> None:
+        """Executa a rotina finish run deste modulo."""
         self.start_run(run)
 
     def record_source_run(
@@ -1214,6 +1282,7 @@ class SQLiteRepository:
         duration_ms: int,
         error_message: str | None = None,
     ) -> None:
+        """Executa a rotina record source run deste modulo."""
         with self._write_lock, self._connect() as connection:
             connection.execute(
                 """
@@ -1226,6 +1295,7 @@ class SQLiteRepository:
             connection.commit()
 
     def list_runs(self, limit: int = 15) -> list[dict[str, Any]]:
+        """lista registros de runs."""
         with self._connect() as connection:
             rows = connection.execute(
                 "SELECT * FROM pipeline_runs ORDER BY started_at DESC LIMIT ?",
@@ -1242,6 +1312,7 @@ class SQLiteRepository:
         return runs
 
     def list_source_runs(self, run_id: str) -> list[dict[str, Any]]:
+        """lista registros de source runs."""
         with self._connect() as connection:
             rows = connection.execute(
                 "SELECT source_name, status, collected_count, duration_ms, error_message FROM source_runs WHERE run_id = ? ORDER BY id",
@@ -1250,6 +1321,7 @@ class SQLiteRepository:
         return [dict(row) for row in rows]
 
     def latest_export_path(self) -> str | None:
+        """Executa a rotina latest export path deste modulo."""
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT export_path FROM pipeline_runs WHERE export_path IS NOT NULL ORDER BY started_at DESC LIMIT 1"
@@ -1257,6 +1329,7 @@ class SQLiteRepository:
         return row["export_path"] if row else None
 
     def get_search_profile(self, default_keywords: list[str]) -> list[str]:
+        """busca e retorna search profile."""
         with self._connect() as connection:
             row = connection.execute("SELECT value_json FROM app_settings WHERE key = 'search_profile'").fetchone()
         if not row:
@@ -1266,6 +1339,7 @@ class SQLiteRepository:
         return keywords or default_keywords
 
     def save_search_profile(self, keywords: list[str]) -> list[str]:
+        """salva dados de search profile."""
         cleaned = [str(item).strip() for item in keywords if str(item).strip()]
         with self._write_lock, self._connect() as connection:
             connection.execute(
@@ -1282,6 +1356,7 @@ class SQLiteRepository:
         return cleaned
 
     def get_dashboard_search_controls(self, default_query: str, default_sources: list[str]) -> dict[str, Any]:
+        """busca e retorna dashboard search controls."""
         with self._connect() as connection:
             row = connection.execute("SELECT value_json FROM app_settings WHERE key = 'dashboard_search_controls'").fetchone()
         if not row:
@@ -1296,6 +1371,7 @@ class SQLiteRepository:
         }
 
     def save_dashboard_search_controls(self, query: str, sources: list[str], last_run_id: str | None = None) -> dict[str, Any]:
+        """salva dados de dashboard search controls."""
         cleaned_query = str(query or "").strip()
         cleaned_sources = [str(item).strip() for item in sources if str(item).strip()]
         payload = {
@@ -1318,6 +1394,7 @@ class SQLiteRepository:
         return payload
 
     def get_app_setting(self, key: str, default: dict[str, Any] | None = None) -> dict[str, Any]:
+        """busca e retorna app setting."""
         with self._connect() as connection:
             row = connection.execute("SELECT value_json FROM app_settings WHERE key = ?", (key,)).fetchone()
         if not row:
@@ -1325,6 +1402,7 @@ class SQLiteRepository:
         return json.loads(row["value_json"] or "{}")
 
     def save_app_setting(self, key: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """salva dados de app setting."""
         with self._write_lock, self._connect() as connection:
             connection.execute(
                 """
@@ -1340,6 +1418,7 @@ class SQLiteRepository:
         return payload
 
     def get_dashboard_summary(self, top_limit: int = 10) -> DashboardSummary:
+        """busca e retorna dashboard summary."""
         with self._connect() as connection:
             totals = {
                 "capturadas": connection.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
@@ -1442,6 +1521,7 @@ class SQLiteRepository:
         )
 
     def reprocess_candidates(self, run_id: str | None = None) -> list[JobRecord]:
+        """Executa a rotina reprocess candidates deste modulo."""
         query = "SELECT * FROM jobs"
         params: Iterable[Any] = ()
         if run_id:

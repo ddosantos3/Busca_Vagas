@@ -1,3 +1,5 @@
+"""Carrega variaveis de ambiente e configuracoes TOML tipadas da aplicacao."""
+
 from __future__ import annotations
 
 import tomllib
@@ -10,6 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class RuntimeSettings(BaseSettings):
+    """Modelo de configuracao que tipa os campos de RuntimeSettings."""
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     env: str = Field(default="development", validation_alias=AliasChoices("APP_ENV", "ENV"))
@@ -43,6 +46,7 @@ class RuntimeSettings(BaseSettings):
 
 
 class AppSection(BaseModel):
+    """Modelo de configuracao que tipa os campos de AppSection."""
     project_name: str
     default_timezone: str
     lookback_hours: int = 48
@@ -52,21 +56,25 @@ class AppSection(BaseModel):
 
 
 class SchedulerSection(BaseModel):
+    """Modelo de configuracao que tipa os campos de SchedulerSection."""
     cron: str
     priority_windows: list[str] = Field(default_factory=list)
 
 
 class SearchSection(BaseModel):
+    """Modelo de configuracao que tipa os campos de SearchSection."""
     core_keywords: list[str] = Field(default_factory=list)
     long_tail_keywords: list[str] = Field(default_factory=list)
     synonyms: dict[str, list[str]] = Field(default_factory=dict)
 
     @property
     def all_keywords(self) -> list[str]:
+        """Executa a rotina all keywords deste modulo."""
         return [*self.core_keywords, *self.long_tail_keywords]
 
 
 class FilterSection(BaseModel):
+    """Modelo de configuracao que tipa os campos de FilterSection."""
     require_remote: bool = True
     allow_hybrid: bool = False
     remote_terms: list[str] = Field(default_factory=list)
@@ -79,6 +87,7 @@ class FilterSection(BaseModel):
 
 
 class ScoreWeights(BaseModel):
+    """Representa ScoreWeights dentro da arquitetura do projeto."""
     recent_24h: int = 3
     strategic_context: int = 2
     remote_br: int = 2
@@ -87,6 +96,7 @@ class ScoreWeights(BaseModel):
 
 
 class ScoreSection(BaseModel):
+    """Modelo de configuracao que tipa os campos de ScoreSection."""
     min_score: int = 7
     freshness_hours: int = 24
     preferred_companies: list[str] = Field(default_factory=list)
@@ -96,6 +106,7 @@ class ScoreSection(BaseModel):
 
 
 class SourceConfig(BaseModel):
+    """Modelo de configuracao que tipa os campos de SourceConfig."""
     name: str
     label: str
     category: str
@@ -107,6 +118,7 @@ class SourceConfig(BaseModel):
 
 
 class AppConfig(BaseModel):
+    """Modelo de configuracao que tipa os campos de AppConfig."""
     app: AppSection
     scheduler: SchedulerSection
     search: SearchSection
@@ -115,6 +127,7 @@ class AppConfig(BaseModel):
     sources: list[SourceConfig] = Field(default_factory=list)
 
     def source_by_name(self, source_name: str) -> SourceConfig:
+        """Executa a rotina source by name deste modulo."""
         for source in self.sources:
             if source.name == source_name:
                 return source
@@ -123,11 +136,13 @@ class AppConfig(BaseModel):
 
 @lru_cache(maxsize=1)
 def get_runtime_settings() -> RuntimeSettings:
+    """busca e retorna runtime settings."""
     return RuntimeSettings()
 
 
 @lru_cache(maxsize=1)
 def get_app_config() -> AppConfig:
+    """busca e retorna app config."""
     settings = get_runtime_settings()
     config_path = Path(settings.config_path)
     with config_path.open("rb") as file_pointer:
@@ -141,6 +156,7 @@ def get_app_config() -> AppConfig:
 
 
 def ensure_runtime_directories() -> None:
+    """Executa a rotina ensure runtime directories deste modulo."""
     settings = get_runtime_settings()
     for path in [settings.data_dir, settings.export_dir, settings.log_dir]:
         Path(path).mkdir(parents=True, exist_ok=True)

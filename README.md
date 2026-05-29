@@ -382,16 +382,68 @@ O dashboard cobre:
 
 ## 12. Como rodar
 
-### Instalação
+### Instalação no Windows
+
+Pré-requisito:
+
+- Python 3.11 ou superior instalado e disponível no terminal.
+
+No PowerShell, dentro da pasta do projeto, crie o ambiente virtual:
+
+```powershell
+python -m venv .venv
+```
+
+Ative o ambiente virtual:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Se o PowerShell bloquear a ativação por política de execução, rode:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Depois feche e abra o PowerShell novamente, entre na pasta do projeto e ative a `.venv` outra vez.
+
+Atualize o `pip`:
+
+```powershell
+python -m pip install --upgrade pip
+```
+
+Instale as dependências do projeto:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Alternativa pelo Prompt de Comando, se preferir usar `cmd`:
+
+```bat
+python -m venv .venv
+.\.venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Quando o ambiente estiver ativo, o terminal deve mostrar `(.venv)` antes do caminho.
+
+### Instalação em Linux, WSL ou macOS
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
 ### Subir aplicação
 
 ```bash
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
 ### Subir aplicação por duplo clique no Windows

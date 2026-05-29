@@ -1,3 +1,5 @@
+"""Modulo app/integrations/linkedin_api.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -8,27 +10,29 @@ from app.core.config import get_runtime_settings
 
 
 class OfficialLinkedInClient:
-    """Official LinkedIn publishing client.
+    """Cliente de publicacao via API oficial do LinkedIn.
 
-    It intentionally does not automate browser actions, connections, comments or
-    direct messages. Publishing is disabled unless explicitly configured.
+    Ele nao automatiza navegador, conexoes, comentarios ou mensagens diretas.
+    A publicacao permanece desabilitada ate configuracao explicita.
     """
 
     def __init__(self) -> None:
+        """Funcao interna que apoia linkedin_api em init."""
         self.settings = get_runtime_settings()
 
     @property
     def is_configured(self) -> bool:
+        """verifica se configured."""
         return bool(self.settings.enable_linkedin_publishing and self.settings.linkedin_access_token)
 
     def publish_text(self, content: str) -> dict[str, Any]:
+        """executa o fluxo seguro de publicacao apenas quando permitido."""
         if not self.is_configured:
             return {
                 "status": "manual_required",
                 "message": "API oficial do LinkedIn nao configurada. Use o fluxo manual de copiar.",
             }
-        # Placeholder safe by design: the exact LinkedIn endpoint and person URN
-        # depend on OAuth scopes and account metadata not present in local config.
+        # Placeholder seguro: endpoint e URN dependem dos escopos OAuth e metadados da conta.
         headers = {"Authorization": f"Bearer {self.settings.linkedin_access_token}"}
         return {
             "status": "not_implemented",

@@ -1,3 +1,5 @@
+"""Modulo app/ai/schemas.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from enum import StrEnum
@@ -6,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class ApprovalStatus(StrEnum):
+    """Representa ApprovalStatus dentro da arquitetura do projeto."""
     DRAFT = "DRAFT"
     REVIEW = "REVIEW"
     APPROVED = "APPROVED"
@@ -17,12 +20,14 @@ class ApprovalStatus(StrEnum):
 
 
 class RiskLevel(StrEnum):
+    """Representa RiskLevel dentro da arquitetura do projeto."""
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
 
 
 class NewsRecommendation(StrEnum):
+    """Representa NewsRecommendation dentro da arquitetura do projeto."""
     DESCARTAR = "descartar"
     GUARDAR_REFERENCIA = "guardar_referencia"
     GERAR_POST = "gerar_post"
@@ -30,6 +35,7 @@ class NewsRecommendation(StrEnum):
 
 
 class AIJobAnalysisResult(BaseModel):
+    """Contrato de saida estruturada para o resultado de AIJobAnalysisResult."""
     job_id: str
     profile_id: str
     score: int = Field(ge=0, le=100)
@@ -47,6 +53,7 @@ class AIJobAnalysisResult(BaseModel):
 
 
 class LinkedInContentResult(BaseModel):
+    """Contrato de saida estruturada para o resultado de LinkedInContentResult."""
     titulo_interno: str
     texto_completo: str
     versao_curta: str
@@ -62,6 +69,7 @@ class LinkedInContentResult(BaseModel):
     @field_validator("hashtags")
     @classmethod
     def limit_hashtags(cls, value: list[str]) -> list[str]:
+        """Executa a rotina limit hashtags deste modulo."""
         cleaned = []
         for item in value:
             hashtag = item.strip()
@@ -75,6 +83,7 @@ class LinkedInContentResult(BaseModel):
 
 
 class NewsIntelligenceResult(BaseModel):
+    """Contrato de saida estruturada para o resultado de NewsIntelligenceResult."""
     news_id: str
     title: str
     source: str = ""
@@ -89,6 +98,7 @@ class NewsIntelligenceResult(BaseModel):
 
 
 class RecruiterStrategyResult(BaseModel):
+    """Contrato de saida estruturada para o resultado de RecruiterStrategyResult."""
     target_type: str
     company: str = ""
     reason: str
@@ -100,6 +110,7 @@ class RecruiterStrategyResult(BaseModel):
 
 
 class LLMExecutionMetadata(BaseModel):
+    """Representa LLMExecutionMetadata dentro da arquitetura do projeto."""
     agent_name: str
     profile_id: int | None = None
     input_reference: str | None = None

@@ -1,3 +1,5 @@
+"""Modulo tests/test_repository_api.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -18,17 +20,22 @@ from app.services.analytics import AnalyticsService
 
 
 class DummyCollector(BaseCollector):
+    """Coletor responsavel por buscar vagas na fonte DummyCollector."""
     source_name = "geekhunter"
 
     def collect_jobs(self):
+        """coleta dados externos e normaliza o resultado para o sistema."""
         return []
 
 
 class PipelineStub:
+    """Representa PipelineStub dentro da arquitetura do projeto."""
     def __init__(self) -> None:
+        """Funcao interna que apoia test_repository_api em init."""
         self.calls: list[dict[str, object]] = []
 
     def is_running(self) -> bool:
+        """verifica se running."""
         return False
 
     def run(
@@ -40,6 +47,7 @@ class PipelineStub:
         source_names: list[str] | None = None,
         apply_analysis: bool = False,
     ) -> PipelineRun:
+        """Executa a rotina run deste modulo."""
         self.calls.append(
             {
                 "trigger": trigger,
@@ -71,10 +79,12 @@ class PipelineStub:
         )
 
     def reprocess_existing(self, run_id: str | None = None) -> int:
+        """Executa a rotina reprocess existing deste modulo."""
         return 1
 
 
 def seed_job(repository: SQLiteRepository) -> None:
+    """Executa a rotina seed job deste modulo."""
     config = get_app_config()
     collector = DummyCollector(config, config.source_by_name("geekhunter"), ResilientHttpClient())
     now = now_in_timezone(config.app.default_timezone)
@@ -97,6 +107,7 @@ def seed_job(repository: SQLiteRepository) -> None:
 
 
 def test_jobs_endpoint_returns_seeded_items(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para jobs endpoint returns seeded items."""
     repository = SQLiteRepository(db_path=str(tmp_path / "test.db"))
     seed_job(repository)
 
@@ -119,6 +130,7 @@ def test_jobs_endpoint_returns_seeded_items(tmp_path: Path) -> None:
 
 
 def test_search_profile_roundtrip_and_engine_scope(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para search profile roundtrip and engine scope."""
     repository = SQLiteRepository(db_path=str(tmp_path / "test.db"))
     seed_job(repository)
 
@@ -170,6 +182,7 @@ def test_search_profile_roundtrip_and_engine_scope(tmp_path: Path) -> None:
 
 
 def test_pipeline_run_uses_manual_query_and_selected_sources(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para pipeline run uses manual query and selected sources."""
     repository = SQLiteRepository(db_path=str(tmp_path / "test.db"))
     seed_job(repository)
     config = get_app_config()

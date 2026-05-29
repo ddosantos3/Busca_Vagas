@@ -1,7 +1,9 @@
+{# Central unica para aprovar, copiar, arquivar e auditar logs de conteudo. #}
 {% extends "career_base.html" %}
 {% set heading = "Central de aprovacao" %}
 {% block content %}
 <section class="panel table-panel">
+  {# Fila central para garantir que nenhuma acao publica saia sem aprovacao humana. #}
   <div class="panel-head"><h2>Fila de aprovacao</h2></div>
   <div class="table-wrap">
     <table>
@@ -29,6 +31,7 @@
 </section>
 
 <section class="workspace">
+  {# Logs mantem rastreabilidade de copias/publicacoes e execucoes de IA. #}
   <section class="panel table-panel">
     <div class="panel-head"><h2>Logs de publicacao</h2></div>
     <div class="table-wrap">

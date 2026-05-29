@@ -1,1 +1,1 @@
-"""Domain agents coordinated by the Career Growth Copilot."""
+"""Agentes de dominio coordenados pelo Career Growth Copilot."""

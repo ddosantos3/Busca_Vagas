@@ -1,18 +1,36 @@
+# Framework web principal usado para API e dashboard.
 fastapi==0.135.2
+# Servidor ASGI usado para rodar a aplicacao localmente.
 uvicorn==0.42.0
+# Cliente HTTP usado pelos coletores e integracoes externas.
 httpx==0.28.1
+# Parser HTML usado pelos coletores publicos.
 beautifulsoup4==4.14.3
+# Leitura de variaveis de ambiente com modelos Pydantic.
 pydantic-settings==2.13.1
+# Retry/backoff para chamadas externas instaveis.
 tenacity==9.1.4
+# Scheduler local para rotinas opcionais.
 APScheduler==3.11.0
+# Exportacao de planilhas Excel.
 openpyxl==3.1.5
+# Parse robusto de datas retornadas por fontes externas.
 python-dateutil==2.9.0.post0
+# Templates server-rendered do dashboard.
 jinja2==3.1.6
+# Suite de testes automatizados.
 pytest==9.0.2
+# Permite FastAPI processar formularios HTML.
 python-multipart==0.0.20
+# Orquestracao de prompts e chains de IA.
 langchain==0.3.27
+# Preparacao para grafos de agentes/fluxos com estado.
 langgraph==0.2.76
+# Conector oficial LangChain para modelos OpenAI.
 langchain-openai==0.3.35
+# Leitura de feeds RSS para radar de noticias.
 feedparser==6.0.11
+# Extracao futura de conteudo limpo de paginas de noticias.
 trafilatura==2.0.0
+# Estimativa/contagem de tokens para custo e observabilidade.
 tiktoken==0.12.0

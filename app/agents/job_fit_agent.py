@@ -1,3 +1,5 @@
+"""Modulo app/agents/job_fit_agent.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -7,11 +9,13 @@ from app.ai.schemas import AIJobAnalysisResult
 
 
 class JobFitAgent:
-    """Scores a job against a selected professional profile."""
+    """Calcula aderencia de uma vaga contra o perfil profissional selecionado."""
 
     name = "job_fit_agent"
 
     def analyze(self, job: Any, profile: dict[str, Any], search_config: dict[str, Any] | None = None) -> AIJobAnalysisResult:
+        """analisa analyze e devolve uma recomendacao estruturada."""
+        # Coleta os campos da vaga de forma tolerante para aceitar dicts ou modelos Pydantic.
         job_id = str(read_value(job, "job_hash") or read_value(job, "id") or "")
         title = str(read_value(job, "title") or "")
         company = str(read_value(job, "company_name") or "")
@@ -27,6 +31,7 @@ class JobFitAgent:
             location,
             seniority,
         )
+        # Transforma campos textuais configuraveis em listas comparaveis.
         desired_roles = split_terms((search_config or {}).get("desired_roles") or profile.get("desired_roles"))
         primary_skills = split_terms(profile.get("primary_skills"))
         technologies = split_terms(profile.get("technologies"))
@@ -47,11 +52,13 @@ class JobFitAgent:
         found_negative = matched_terms(negative_keywords, description)
         found_blocked_segments = matched_terms(blocked_segments, description)
 
+        # O score segue a regra hibrida solicitada: sinais positivos somam e riscos reduzem.
         score = 0
         strengths: list[str] = []
         gaps: list[str] = []
 
         if found_roles:
+            # Cargo alinhado tem o maior peso porque indica aderencia direta ao objetivo.
             score += 25
             strengths.append(f"Cargo alinhado: {', '.join(found_roles[:3])}.")
         else:
@@ -95,6 +102,7 @@ class JobFitAgent:
             gaps.append(f"Segmento bloqueado detectado: {', '.join(found_blocked_segments[:3])}.")
 
         if found_negative:
+            # Termos negativos protegem contra vagas fora do posicionamento desejado.
             score -= 15
             gaps.append(f"Palavras de exclusao detectadas: {', '.join(found_negative[:5])}.")
 
@@ -106,6 +114,7 @@ class JobFitAgent:
             gaps.append("Senioridade pode estar acima do objetivo informado.")
 
         score = clamp_score(score)
+        # Classificacao textual facilita leitura no dashboard sem interpretar numero bruto.
         level = fit_level(score)
         found_keywords = sorted({*found_roles, *found_skills, *found_technologies, *found_positive, *found_segments})
         missing_keywords = [term for term in [*desired_roles[:3], *primary_skills[:8]] if term not in found_keywords]
@@ -119,6 +128,7 @@ class JobFitAgent:
 
         recruiter_message = ""
         if action in {"candidatar", "avaliar_com_cautela"}:
+            # Mensagem e apenas sugestao manual; nenhum envio automatico e feito.
             recruiter_message = (
                 f"Ola! Vi a vaga de {title} na {company or 'empresa'} e me chamou atencao a conexao com "
                 f"{', '.join(found_keywords[:4]) or 'minha experiencia profissional'}. Posso compartilhar mais contexto "

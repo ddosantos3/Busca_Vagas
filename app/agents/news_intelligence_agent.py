@@ -1,3 +1,5 @@
+"""Modulo app/agents/news_intelligence_agent.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -17,6 +19,7 @@ class NewsIntelligenceAgent:
         profile: dict[str, Any],
         job_search_config: dict[str, Any] | None = None,
     ) -> NewsIntelligenceResult:
+        """classifica classify usando as regras do dominio."""
         title = str(news.get("title") or "")
         source = str(news.get("source") or "")
         url = str(news.get("url") or "")

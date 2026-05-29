@@ -1,3 +1,5 @@
+"""Modulo app/agents/recruiter_strategy_agent.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -20,6 +22,7 @@ class RecruiterStrategyAgent:
         role: str = "",
         reason: str = "",
     ) -> RecruiterStrategyResult:
+        """Executa a rotina suggest deste modulo."""
         desired_roles = split_terms(profile.get("desired_roles"))
         skills = split_terms(profile.get("primary_skills"))[:4]
         resolved_target = target_type or self.default_target_type(profile)
@@ -53,6 +56,7 @@ class RecruiterStrategyAgent:
         )
 
     def default_target_type(self, profile: dict[str, Any]) -> str:
+        """Executa a rotina default target type deste modulo."""
         area = str(profile.get("area") or "").lower()
         if "tecn" in area or "dados" in area:
             return "Tech Recruiter"

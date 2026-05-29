@@ -1,6 +1,7 @@
 -- Career Growth Copilot schema extension.
 -- The application creates these tables automatically in app/repositories/sqlite.py.
 
+-- Guarda os perfis profissionais configuraveis usados por vagas, noticias e conteudos.
 CREATE TABLE IF NOT EXISTS professional_profiles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS professional_profiles (
     updated_at TEXT
 );
 
+-- Guarda filtros e criterios de busca vinculados a um perfil profissional.
 CREATE TABLE IF NOT EXISTS job_search_configs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile_id INTEGER NOT NULL,
@@ -60,6 +62,7 @@ CREATE TABLE IF NOT EXISTS job_search_configs (
     FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
 );
 
+-- Guarda fontes configuraveis de vagas, noticias, RSS, APIs e URLs manuais.
 CREATE TABLE IF NOT EXISTS source_configs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -79,6 +82,7 @@ CREATE TABLE IF NOT EXISTS source_configs (
     updated_at TEXT
 );
 
+-- Guarda noticias coletadas ou cadastradas manualmente para classificacao de relevancia.
 CREATE TABLE IF NOT EXISTS news_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile_id INTEGER,
@@ -98,6 +102,7 @@ CREATE TABLE IF NOT EXISTS news_items (
     FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
 );
 
+-- Guarda a analise de aderencia IA/heuristica feita para cada vaga e perfil.
 CREATE TABLE IF NOT EXISTS ai_job_analysis (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     job_id TEXT NOT NULL,
@@ -118,6 +123,7 @@ CREATE TABLE IF NOT EXISTS ai_job_analysis (
     FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
 );
 
+-- Guarda rascunhos de posts, comentarios e mensagens sujeitos a aprovacao humana.
 CREATE TABLE IF NOT EXISTS content_drafts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile_id INTEGER,
@@ -149,6 +155,7 @@ CREATE TABLE IF NOT EXISTS content_drafts (
     FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
 );
 
+-- Guarda pessoas ou tipos de pessoas recomendadas para networking manual.
 CREATE TABLE IF NOT EXISTS recruiter_targets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile_id INTEGER,
@@ -173,6 +180,7 @@ CREATE TABLE IF NOT EXISTS recruiter_targets (
     FOREIGN KEY(profile_id) REFERENCES professional_profiles(id)
 );
 
+-- Guarda logs de copia/publicacao para auditoria e rastreabilidade.
 CREATE TABLE IF NOT EXISTS publishing_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     content_draft_id INTEGER NOT NULL,
@@ -186,6 +194,7 @@ CREATE TABLE IF NOT EXISTS publishing_logs (
     FOREIGN KEY(content_draft_id) REFERENCES content_drafts(id)
 );
 
+-- Guarda logs de execucao de agentes de IA, prompts e estimativas de custo.
 CREATE TABLE IF NOT EXISTS ai_execution_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     agent_name TEXT NOT NULL,

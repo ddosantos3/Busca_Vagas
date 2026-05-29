@@ -8,3 +8,4 @@
 - Os agentes usam heuristicas locais nesta fase; a qualidade semantica melhora quando prompts forem conectados ao LLM.
 - Algumas configuracoes estrategicas estao em `app_settings`, suficiente para MVP, mas menos robusto que tabelas dedicadas.
 - O pytest padrao falhava por captura do ambiente; `pytest.ini` desabilita captura para tornar a suite reprodutivel localmente.
+- Comentarios muito detalhados podem envelhecer se o comportamento mudar; manter docstrings junto das alteracoes futuras.

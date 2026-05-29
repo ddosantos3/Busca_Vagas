@@ -1,3 +1,5 @@
+"""Modulo app/services/recruiter_pipeline.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -7,7 +9,9 @@ from app.repositories.sqlite import SQLiteRepository
 
 
 class RecruiterPipeline:
+    """Pipeline que orquestra etapas de RecruiterPipeline."""
     def __init__(self, repository: SQLiteRepository, recruiter_agent: RecruiterStrategyAgent | None = None) -> None:
+        """Funcao interna que apoia recruiter_pipeline em init."""
         self.repository = repository
         self.recruiter_agent = recruiter_agent or RecruiterStrategyAgent()
 
@@ -20,6 +24,7 @@ class RecruiterPipeline:
         role: str = "",
         reason: str = "",
     ) -> dict[str, Any]:
+        """Executa a rotina suggest target deste modulo."""
         profile = self.repository.get_professional_profile(profile_id)
         if not profile:
             raise ValueError("Perfil profissional nao encontrado.")

@@ -1,3 +1,5 @@
+"""Define as rotas HTTP do dashboard atual e da area Career Growth Copilot."""
+
 from __future__ import annotations
 
 import csv
@@ -24,15 +26,18 @@ templates = Jinja2Templates(directory="app/web/templates")
 
 
 class JobUpdatePayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de JobUpdatePayload."""
     status: str | None = None
     notes: str | None = None
 
 
 class SearchProfilePayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de SearchProfilePayload."""
     keywords: list[str]
 
 
 class RunPipelinePayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de RunPipelinePayload."""
     query: str | None = None
     sources: list[str] | None = None
     keywords: list[str] | None = None
@@ -40,6 +45,7 @@ class RunPipelinePayload(BaseModel):
 
 
 class CareerProfilePayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de CareerProfilePayload."""
     name: str
     area: str | None = None
     current_role: str | None = None
@@ -67,6 +73,7 @@ class CareerProfilePayload(BaseModel):
 
 
 class JobSearchConfigPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de JobSearchConfigPayload."""
     profile_id: int
     name: str
     keywords: str | None = None
@@ -92,6 +99,7 @@ class JobSearchConfigPayload(BaseModel):
 
 
 class SourceConfigPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de SourceConfigPayload."""
     name: str
     source_type: str
     url: str | None = None
@@ -108,17 +116,20 @@ class SourceConfigPayload(BaseModel):
 
 
 class AnalyzeJobPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de AnalyzeJobPayload."""
     profile_id: int
     search_config_id: int | None = None
 
 
 class ManualContentPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de ManualContentPayload."""
     profile_id: int
     topic: str
     context: str | None = None
 
 
 class NewsPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de NewsPayload."""
     profile_id: int | None = None
     title: str
     source: str | None = None
@@ -129,6 +140,7 @@ class NewsPayload(BaseModel):
 
 
 class RecruiterSuggestionPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de RecruiterSuggestionPayload."""
     profile_id: int
     target_type: str | None = None
     company: str | None = None
@@ -137,6 +149,7 @@ class RecruiterSuggestionPayload(BaseModel):
 
 
 class DraftEditPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de DraftEditPayload."""
     title: str | None = None
     content: str | None = None
     short_version: str | None = None
@@ -146,17 +159,22 @@ class DraftEditPayload(BaseModel):
 
 
 class RejectPayload(BaseModel):
+    """Contrato de entrada usado pela API para validar dados de RejectPayload."""
     reason: str | None = None
 
 
 def _services(request: Request):
+    """Funcao interna que apoia routes em services."""
+    # Servicos ficam em app.state para serem compartilhados entre rotas sem recriacao.
     return request.app.state.services
 
 
 def _career_service(request: Request, name: str):
+    """Funcao interna que apoia routes em career service."""
     services = _services(request)
     repository = services["repository"]
     if name not in services:
+        # Criacao tardia facilita testes unitarios e evita dependencias desnecessarias por rota.
         factories = {
             "profile_service": ProfileService,
             "opportunity_pipeline": OpportunityPipeline,
@@ -170,6 +188,7 @@ def _career_service(request: Request, name: str):
 
 
 async def _form_payload(request: Request) -> dict[str, Any]:
+    """Funcao interna que apoia routes em form payload."""
     form = await request.form()
     payload: dict[str, Any] = {}
     for key, value in form.multi_items():
@@ -179,20 +198,25 @@ async def _form_payload(request: Request) -> dict[str, Any]:
             payload[key] = value
     for checkbox in ["is_active", "is_default", "requires_api", "auto_draft", "allow_emojis"]:
         if checkbox in payload:
+            # Checkboxes chegam como texto; o banco usa 0/1 para manter compatibilidade SQLite.
             payload[checkbox] = 1 if str(payload[checkbox]).lower() in {"1", "true", "on", "yes"} else 0
     return payload
 
 
 def _redirect(path: str) -> RedirectResponse:
+    """Funcao interna que apoia routes em redirect."""
     return RedirectResponse(path, status_code=status.HTTP_303_SEE_OTHER)
 
 
 def _handle_value_error(exc: ValueError) -> None:
+    """Funcao interna que apoia routes em handle value error."""
     raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 def _career_export_records(request: Request, entity: str) -> list[dict[str, Any]]:
+    """Funcao interna que apoia routes em career export records."""
     repository = _services(request)["repository"]
+    # Allowlist impede que a URL exporte tabelas arbitrarias do SQLite.
     entity_map = {
         "profiles": repository.list_professional_profiles,
         "job_search_configs": repository.list_job_search_configs,
@@ -210,6 +234,7 @@ def _career_export_records(request: Request, entity: str) -> list[dict[str, Any]
 
 
 def _records_to_csv(records: list[dict[str, Any]]) -> str:
+    """Funcao interna que apoia routes em records to csv."""
     output = StringIO()
     if not records:
         return ""
@@ -220,6 +245,7 @@ def _records_to_csv(records: list[dict[str, Any]]) -> str:
 
 
 def _records_to_markdown(records: list[dict[str, Any]]) -> str:
+    """Funcao interna que apoia routes em records to markdown."""
     if not records:
         return "| vazio |\n|---|\n"
     headers = list(records[0].keys())
@@ -231,6 +257,7 @@ def _records_to_markdown(records: list[dict[str, Any]]) -> str:
 
 
 def _records_to_xlsx(records: list[dict[str, Any]]) -> BytesIO:
+    """Funcao interna que apoia routes em records to xlsx."""
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "export"
@@ -245,12 +272,14 @@ def _records_to_xlsx(records: list[dict[str, Any]]) -> BytesIO:
 
 
 def _parse_query_terms(query: str | None) -> list[str]:
+    """Funcao interna que apoia routes em parse query terms."""
     if not query:
         return []
     return [term.strip() for term in re.split(r"[\r\n,;]+", query) if term.strip()]
 
 
 def _normalize_sources(request: Request, source_names: list[str] | None) -> list[str]:
+    """Funcao interna que apoia routes em normalize sources."""
     config = _services(request)["config"]
     enabled_sources = {source.name for source in config.sources if source.enabled}
     if source_names is None:
@@ -271,12 +300,14 @@ def _normalize_sources(request: Request, source_names: list[str] | None) -> list
 
 
 def _source_label_map(request: Request) -> dict[str, str]:
+    """Funcao interna que apoia routes em source label map."""
     config = _services(request)["config"]
     return {source.name: source.label for source in config.sources}
 
 
 @router.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
+    """Executa a rotina dashboard deste modulo."""
     services = _services(request)
     config = services["config"]
     repository = services["repository"]
@@ -288,6 +319,7 @@ def dashboard(request: Request):
         default_sources=default_sources,
     )
     selected_sources = [source for source in saved_controls["sources"] if source in default_sources] or default_sources
+    # Renderiza o dashboard legado preservando busca, fontes e cache busting de CSS/JS.
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -308,12 +340,14 @@ def dashboard(request: Request):
 
 @router.get("/health")
 def healthcheck(request: Request):
+    """Executa a rotina healthcheck deste modulo."""
     pipeline = _services(request)["pipeline"]
     return {"status": "ok", "running": pipeline.is_running()}
 
 
 @router.get("/api/summary")
 def summary(request: Request):
+    """Executa a rotina summary deste modulo."""
     return _services(request)["analytics"].summary().model_dump(mode="json")
 
 
@@ -335,6 +369,7 @@ def list_jobs(
     page_size: int = Query(default=25, ge=1, le=200),
     sort: str = Query(default="recent_desc"),
 ):
+    """lista registros de jobs."""
     repository = _services(request)["repository"]
     jobs, total = repository.list_jobs(
         run_id=run_id,
@@ -362,6 +397,7 @@ def list_jobs(
 
 @router.get("/api/jobs/{job_hash}")
 def get_job(request: Request, job_hash: str):
+    """busca e retorna job."""
     services = _services(request)
     repository = services["repository"]
     job = repository.get_job(job_hash)
@@ -384,6 +420,7 @@ def get_job(request: Request, job_hash: str):
 
 @router.patch("/api/jobs/{job_hash}")
 def update_job(request: Request, job_hash: str, payload: JobUpdatePayload):
+    """atualiza os dados de job."""
     repository = _services(request)["repository"]
     updated = repository.update_job_state(job_hash, status=payload.status, notes=payload.notes)
     if not updated:
@@ -393,12 +430,14 @@ def update_job(request: Request, job_hash: str, payload: JobUpdatePayload):
 
 @router.get("/api/runs")
 def list_runs(request: Request):
+    """lista registros de runs."""
     repository = _services(request)["repository"]
     return repository.list_runs()
 
 
 @router.get("/api/runs/{run_id}/sources")
 def list_source_runs(request: Request, run_id: str):
+    """lista registros de source runs."""
     repository = _services(request)["repository"]
     source_labels = _source_label_map(request)
     items = []
@@ -414,6 +453,7 @@ def list_source_runs(request: Request, run_id: str):
 
 @router.get("/api/preferences/search-profile")
 def get_search_profile(request: Request):
+    """busca e retorna search profile."""
     services = _services(request)
     config = services["config"]
     repository = services["repository"]
@@ -425,6 +465,7 @@ def get_search_profile(request: Request):
 
 @router.put("/api/preferences/search-profile")
 def save_search_profile(request: Request, payload: SearchProfilePayload):
+    """salva dados de search profile."""
     services = _services(request)
     repository = services["repository"]
     saved = repository.save_search_profile(payload.keywords)
@@ -433,12 +474,14 @@ def save_search_profile(request: Request, payload: SearchProfilePayload):
 
 @router.post("/api/pipeline/run")
 def trigger_run(request: Request, payload: RunPipelinePayload | None = None):
+    """dispara run a partir de uma acao do usuario."""
     services = _services(request)
     pipeline = services["pipeline"]
     repository = services["repository"]
     if pipeline.is_running():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ja existe uma coleta em andamento.")
     manual_query = payload.query.strip() if payload and payload.query else ""
+    # A query digitada pode conter varios termos separados por virgula, quebra de linha ou ponto e virgula.
     keywords = _parse_query_terms(manual_query) if manual_query else (payload.keywords if payload else None)
     selected_sources = _normalize_sources(request, payload.sources if payload else None)
     if payload and payload.query is not None and not keywords:
@@ -455,6 +498,7 @@ def trigger_run(request: Request, payload: RunPipelinePayload | None = None):
         apply_analysis=False,
     )
     if manual_query:
+        # Guarda a ultima busca para restaurar a tela quando o usuario recarregar o navegador.
         repository.save_dashboard_search_controls(manual_query, selected_sources, last_run_id=run.run_id)
     jobs, total = repository.list_jobs(run_id=run.run_id, page=1, page_size=200, sort="recent_desc")
     return {
@@ -475,6 +519,7 @@ def trigger_run(request: Request, payload: RunPipelinePayload | None = None):
 
 @router.post("/api/pipeline/reprocess")
 def reprocess(request: Request, run_id: str | None = None):
+    """Executa a rotina reprocess deste modulo."""
     pipeline = _services(request)["pipeline"]
     updated = pipeline.reprocess_existing(run_id=run_id)
     return {"updated": updated}
@@ -482,6 +527,7 @@ def reprocess(request: Request, run_id: str | None = None):
 
 @router.get("/api/export/latest")
 def latest_export(request: Request):
+    """Executa a rotina latest export deste modulo."""
     repository = _services(request)["repository"]
     export_path = repository.latest_export_path()
     if not export_path or not Path(export_path).exists():
@@ -491,6 +537,7 @@ def latest_export(request: Request):
 
 @router.get("/career", response_class=HTMLResponse)
 def career_dashboard(request: Request):
+    """Executa a rotina career dashboard deste modulo."""
     repository = _services(request)["repository"]
     profiles = repository.list_professional_profiles()
     return templates.TemplateResponse(
@@ -509,6 +556,7 @@ def career_dashboard(request: Request):
 
 @router.get("/career/profiles", response_class=HTMLResponse)
 def professional_profiles_page(request: Request):
+    """Executa a rotina professional profiles page deste modulo."""
     repository = _services(request)["repository"]
     return templates.TemplateResponse(
         request,
@@ -519,6 +567,7 @@ def professional_profiles_page(request: Request):
 
 @router.post("/career/profiles")
 async def create_professional_profile_form(request: Request):
+    """cria um novo registro de professional profile form."""
     payload = await _form_payload(request)
     payload.setdefault("is_active", 1)
     payload.setdefault("is_default", 0)
@@ -531,6 +580,7 @@ async def create_professional_profile_form(request: Request):
 
 @router.post("/career/profiles/{profile_id}/default")
 def set_default_profile_form(request: Request, profile_id: int):
+    """define default profile form."""
     try:
         _career_service(request, "profile_service").set_default(profile_id)
     except ValueError as exc:
@@ -540,6 +590,7 @@ def set_default_profile_form(request: Request, profile_id: int):
 
 @router.get("/career/job-search-config", response_class=HTMLResponse)
 def job_search_config_page(request: Request):
+    """Executa a rotina job search config page deste modulo."""
     repository = _services(request)["repository"]
     return templates.TemplateResponse(
         request,
@@ -554,6 +605,7 @@ def job_search_config_page(request: Request):
 
 @router.post("/career/job-search-config")
 async def create_job_search_config_form(request: Request):
+    """cria um novo registro de job search config form."""
     payload = await _form_payload(request)
     payload.setdefault("is_active", 1)
     for key in ["profile_id", "max_results", "search_period_days", "min_score_to_show", "min_score_for_ai"]:
@@ -568,6 +620,7 @@ async def create_job_search_config_form(request: Request):
 
 @router.get("/career/source-config", response_class=HTMLResponse)
 def source_config_page(request: Request):
+    """Executa a rotina source config page deste modulo."""
     repository = _services(request)["repository"]
     return templates.TemplateResponse(
         request,
@@ -578,6 +631,7 @@ def source_config_page(request: Request):
 
 @router.post("/career/source-config")
 async def create_source_config_form(request: Request):
+    """cria um novo registro de source config form."""
     payload = await _form_payload(request)
     payload.setdefault("is_active", 1)
     payload.setdefault("requires_api", 0)
@@ -591,6 +645,7 @@ async def create_source_config_form(request: Request):
 
 @router.get("/career/news-radar", response_class=HTMLResponse)
 def news_radar_page(request: Request):
+    """Executa a rotina news radar page deste modulo."""
     repository = _services(request)["repository"]
     default_profile = repository.get_default_profile()
     return templates.TemplateResponse(
@@ -608,6 +663,7 @@ def news_radar_page(request: Request):
 
 @router.post("/career/news-radar/config")
 async def save_news_config_form(request: Request):
+    """salva dados de news config form."""
     payload = await _form_payload(request)
     profile_id = int(payload["profile_id"])
     _services(request)["repository"].save_app_setting(f"news_config:{profile_id}", payload)
@@ -616,6 +672,7 @@ async def save_news_config_form(request: Request):
 
 @router.post("/career/news-radar")
 async def create_news_form(request: Request):
+    """cria um novo registro de news form."""
     payload = await _form_payload(request)
     profile_id = int(payload["profile_id"]) if payload.get("profile_id") else None
     news = _services(request)["repository"].create_news_item({**payload, "profile_id": profile_id})
@@ -629,6 +686,7 @@ async def create_news_form(request: Request):
 
 @router.post("/career/news-radar/collect")
 async def collect_news_form(request: Request):
+    """coleta dados externos e normaliza o resultado para o sistema."""
     payload = await _form_payload(request)
     profile_id = int(payload.get("profile_id") or _services(request)["repository"].get_default_profile()["id"])
     _career_service(request, "news_pipeline").collect_from_configured_sources(profile_id)
@@ -637,6 +695,7 @@ async def collect_news_form(request: Request):
 
 @router.get("/career/content-strategy", response_class=HTMLResponse)
 def content_strategy_page(request: Request):
+    """Executa a rotina content strategy page deste modulo."""
     repository = _services(request)["repository"]
     default_profile = repository.get_default_profile()
     return templates.TemplateResponse(
@@ -652,6 +711,7 @@ def content_strategy_page(request: Request):
 
 @router.post("/career/content-strategy/config")
 async def save_content_strategy_form(request: Request):
+    """salva dados de content strategy form."""
     payload = await _form_payload(request)
     profile_id = int(payload["profile_id"])
     _services(request)["repository"].save_app_setting(f"content_strategy:{profile_id}", payload)
@@ -660,6 +720,7 @@ async def save_content_strategy_form(request: Request):
 
 @router.post("/career/content-strategy/manual")
 async def generate_manual_content_form(request: Request):
+    """gera generate manual content form como rascunho ou resposta estruturada."""
     payload = await _form_payload(request)
     _career_service(request, "content_pipeline").generate_manual_draft(
         int(payload["profile_id"]),
@@ -671,6 +732,7 @@ async def generate_manual_content_form(request: Request):
 
 @router.post("/career/content-strategy/comment")
 async def generate_comment_form(request: Request):
+    """gera generate comment form como rascunho ou resposta estruturada."""
     payload = await _form_payload(request)
     _career_service(request, "content_pipeline").generate_comment_draft(
         int(payload["profile_id"]),
@@ -682,6 +744,7 @@ async def generate_comment_form(request: Request):
 
 @router.get("/career/content-drafts", response_class=HTMLResponse)
 def content_drafts_page(request: Request, status_filter: str | None = Query(default=None, alias="status")):
+    """Executa a rotina content drafts page deste modulo."""
     repository = _services(request)["repository"]
     return templates.TemplateResponse(
         request,
@@ -696,6 +759,7 @@ def content_drafts_page(request: Request, status_filter: str | None = Query(defa
 
 @router.post("/career/content-drafts/{draft_id}/edit")
 async def edit_draft_form(request: Request, draft_id: int):
+    """Executa a rotina edit draft form deste modulo."""
     payload = await _form_payload(request)
     try:
         _career_service(request, "approval_service").edit(draft_id, payload)
@@ -706,6 +770,7 @@ async def edit_draft_form(request: Request, draft_id: int):
 
 @router.post("/career/drafts/{draft_id}/{action}")
 async def draft_action_form(request: Request, draft_id: int, action: str):
+    """Executa a rotina draft action form deste modulo."""
     payload = await _form_payload(request)
     service = _career_service(request, "approval_service")
     try:
@@ -730,6 +795,7 @@ async def draft_action_form(request: Request, draft_id: int, action: str):
 
 @router.get("/career/ai-job-analysis", response_class=HTMLResponse)
 def ai_job_analysis_page(request: Request):
+    """Executa a rotina ai job analysis page deste modulo."""
     repository = _services(request)["repository"]
     jobs, _ = repository.list_jobs(valid_only=True, page=1, page_size=50, sort="recent_desc")
     return templates.TemplateResponse(
@@ -746,6 +812,7 @@ def ai_job_analysis_page(request: Request):
 
 @router.post("/career/ai-job-analysis/analyze")
 async def analyze_job_form(request: Request):
+    """analisa analyze job form e devolve uma recomendacao estruturada."""
     payload = await _form_payload(request)
     try:
         _career_service(request, "opportunity_pipeline").analyze_job(
@@ -760,6 +827,7 @@ async def analyze_job_form(request: Request):
 
 @router.get("/career/networking-targets", response_class=HTMLResponse)
 def networking_targets_page(request: Request):
+    """Executa a rotina networking targets page deste modulo."""
     repository = _services(request)["repository"]
     return templates.TemplateResponse(
         request,
@@ -774,6 +842,7 @@ def networking_targets_page(request: Request):
 
 @router.post("/career/networking-targets")
 async def networking_target_form(request: Request):
+    """Executa a rotina networking target form deste modulo."""
     payload = await _form_payload(request)
     try:
         _career_service(request, "recruiter_pipeline").suggest_target(
@@ -805,6 +874,7 @@ async def networking_target_form(request: Request):
 
 @router.get("/career/approval-center", response_class=HTMLResponse)
 def approval_center_page(request: Request):
+    """Executa a rotina approval center page deste modulo."""
     repository = _services(request)["repository"]
     return templates.TemplateResponse(
         request,
@@ -820,16 +890,19 @@ def approval_center_page(request: Request):
 
 @router.get("/api/career/dashboard")
 def api_career_dashboard(request: Request):
+    """Endpoint de API que processa career dashboard."""
     return _services(request)["repository"].get_career_dashboard_summary()
 
 
 @router.get("/api/career/profiles")
 def api_list_profiles(request: Request):
+    """Endpoint de API que processa list profiles."""
     return _services(request)["repository"].list_professional_profiles()
 
 
 @router.post("/api/career/profiles")
 def api_create_profile(request: Request, payload: CareerProfilePayload):
+    """Endpoint de API que processa create profile."""
     try:
         return _career_service(request, "profile_service").create_profile(payload.model_dump())
     except ValueError as exc:
@@ -838,26 +911,31 @@ def api_create_profile(request: Request, payload: CareerProfilePayload):
 
 @router.get("/api/career/job-search-configs")
 def api_list_job_search_configs(request: Request, profile_id: int | None = None):
+    """Endpoint de API que processa list job search configs."""
     return _services(request)["repository"].list_job_search_configs(profile_id=profile_id)
 
 
 @router.post("/api/career/job-search-configs")
 def api_create_job_search_config(request: Request, payload: JobSearchConfigPayload):
+    """Endpoint de API que processa create job search config."""
     return _services(request)["repository"].create_job_search_config(payload.model_dump())
 
 
 @router.get("/api/career/source-configs")
 def api_list_source_configs(request: Request):
+    """Endpoint de API que processa list source configs."""
     return _services(request)["repository"].list_source_configs()
 
 
 @router.post("/api/career/source-configs")
 def api_create_source_config(request: Request, payload: SourceConfigPayload):
+    """Endpoint de API que processa create source config."""
     return _services(request)["repository"].create_source_config(payload.model_dump())
 
 
 @router.post("/api/career/jobs/{job_hash}/analyze")
 def api_analyze_job(request: Request, job_hash: str, payload: AnalyzeJobPayload):
+    """Endpoint de API que processa analyze job."""
     try:
         return _career_service(request, "opportunity_pipeline").analyze_job(
             job_hash,
@@ -870,6 +948,7 @@ def api_analyze_job(request: Request, job_hash: str, payload: AnalyzeJobPayload)
 
 @router.post("/api/career/content/manual")
 def api_generate_manual_content(request: Request, payload: ManualContentPayload):
+    """Endpoint de API que processa generate manual content."""
     try:
         return _career_service(request, "content_pipeline").generate_manual_draft(
             payload.profile_id,
@@ -882,6 +961,7 @@ def api_generate_manual_content(request: Request, payload: ManualContentPayload)
 
 @router.post("/api/career/content/comment")
 def api_generate_comment(request: Request, payload: ManualContentPayload):
+    """Endpoint de API que processa generate comment."""
     try:
         return _career_service(request, "content_pipeline").generate_comment_draft(
             payload.profile_id,
@@ -894,11 +974,13 @@ def api_generate_comment(request: Request, payload: ManualContentPayload):
 
 @router.get("/api/career/drafts")
 def api_list_drafts(request: Request, status_filter: str | None = Query(default=None, alias="status")):
+    """Endpoint de API que processa list drafts."""
     return _services(request)["repository"].list_content_drafts(status=status_filter)
 
 
 @router.patch("/api/career/drafts/{draft_id}")
 def api_edit_draft(request: Request, draft_id: int, payload: DraftEditPayload):
+    """Endpoint de API que processa edit draft."""
     try:
         return _career_service(request, "approval_service").edit(
             draft_id,
@@ -910,6 +992,7 @@ def api_edit_draft(request: Request, draft_id: int, payload: DraftEditPayload):
 
 @router.post("/api/career/drafts/{draft_id}/approve")
 def api_approve_draft(request: Request, draft_id: int):
+    """Endpoint de API que processa approve draft."""
     try:
         return _career_service(request, "approval_service").approve(draft_id)
     except ValueError as exc:
@@ -918,6 +1001,7 @@ def api_approve_draft(request: Request, draft_id: int):
 
 @router.post("/api/career/drafts/{draft_id}/reject")
 def api_reject_draft(request: Request, draft_id: int, payload: RejectPayload | None = None):
+    """Endpoint de API que processa reject draft."""
     try:
         return _career_service(request, "approval_service").reject(draft_id, reason=payload.reason if payload else "")
     except ValueError as exc:
@@ -926,6 +1010,7 @@ def api_reject_draft(request: Request, draft_id: int, payload: RejectPayload | N
 
 @router.post("/api/career/drafts/{draft_id}/copy")
 def api_copy_draft(request: Request, draft_id: int):
+    """Endpoint de API que processa copy draft."""
     try:
         return _career_service(request, "approval_service").copy(draft_id)
     except ValueError as exc:
@@ -934,6 +1019,7 @@ def api_copy_draft(request: Request, draft_id: int):
 
 @router.post("/api/career/drafts/{draft_id}/publish")
 def api_publish_draft(request: Request, draft_id: int):
+    """Endpoint de API que processa publish draft."""
     try:
         return _career_service(request, "approval_service").publish(draft_id)
     except ValueError as exc:
@@ -942,6 +1028,7 @@ def api_publish_draft(request: Request, draft_id: int):
 
 @router.post("/api/career/news")
 def api_create_news(request: Request, payload: NewsPayload):
+    """Endpoint de API que processa create news."""
     news = _services(request)["repository"].create_news_item(payload.model_dump())
     if payload.profile_id:
         try:
@@ -953,6 +1040,7 @@ def api_create_news(request: Request, payload: NewsPayload):
 
 @router.post("/api/career/news/{news_id}/classify")
 def api_classify_news(request: Request, news_id: int, payload: AnalyzeJobPayload):
+    """Endpoint de API que processa classify news."""
     try:
         return _career_service(request, "news_pipeline").classify_news(news_id, payload.profile_id, payload.search_config_id)
     except ValueError as exc:
@@ -961,6 +1049,7 @@ def api_classify_news(request: Request, news_id: int, payload: AnalyzeJobPayload
 
 @router.post("/api/career/networking/suggest")
 def api_networking_suggest(request: Request, payload: RecruiterSuggestionPayload):
+    """Endpoint de API que processa networking suggest."""
     try:
         return _career_service(request, "recruiter_pipeline").suggest_target(
             payload.profile_id,
@@ -975,6 +1064,7 @@ def api_networking_suggest(request: Request, payload: RecruiterSuggestionPayload
 
 @router.get("/api/career/export/{entity}")
 def api_export_career_entity(request: Request, entity: str, format: str = Query(default="json", pattern="^(json|csv|markdown|xlsx)$")):
+    """Endpoint de API que processa export career entity."""
     records = _career_export_records(request, entity)
     filename = f"{entity}.{format}"
     if format == "json":

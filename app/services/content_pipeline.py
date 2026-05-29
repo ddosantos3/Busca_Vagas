@@ -1,3 +1,5 @@
+"""Modulo app/services/content_pipeline.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -7,11 +9,14 @@ from app.repositories.sqlite import SQLiteRepository
 
 
 class ContentPipeline:
+    """Pipeline que orquestra etapas de ContentPipeline."""
     def __init__(self, repository: SQLiteRepository, content_agent: LinkedInContentAgent | None = None) -> None:
+        """Funcao interna que apoia content_pipeline em init."""
         self.repository = repository
         self.content_agent = content_agent or LinkedInContentAgent()
 
     def generate_manual_draft(self, profile_id: int, topic: str, context: str = "") -> dict[str, Any]:
+        """gera generate manual draft como rascunho ou resposta estruturada."""
         profile = self.repository.get_professional_profile(profile_id)
         if not profile:
             raise ValueError("Perfil profissional nao encontrado.")
@@ -57,6 +62,7 @@ class ContentPipeline:
         return draft
 
     def generate_comment_draft(self, profile_id: int, topic: str, context: str = "") -> dict[str, Any]:
+        """gera generate comment draft como rascunho ou resposta estruturada."""
         profile = self.repository.get_professional_profile(profile_id)
         if not profile:
             raise ValueError("Perfil profissional nao encontrado.")

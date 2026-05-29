@@ -1,1 +1,1 @@
-"""AI support layer for the Career Growth Copilot."""
+"""Camada de suporte de IA usada pelo Career Growth Copilot."""

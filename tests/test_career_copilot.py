@@ -1,3 +1,5 @@
+"""Modulo tests/test_career_copilot.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -21,13 +23,16 @@ from app.services.profile_service import ProfileService
 
 
 class DummyCollector(BaseCollector):
+    """Coletor responsavel por buscar vagas na fonte DummyCollector."""
     source_name = "geekhunter"
 
     def collect_jobs(self) -> list[JobRecord]:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         return []
 
 
 def build_job(**overrides) -> JobRecord:
+    """monta job a partir dos dados disponiveis."""
     config = get_app_config()
     collector = DummyCollector(config, config.source_by_name("geekhunter"), ResilientHttpClient())
     now = now_in_timezone(config.app.default_timezone)
@@ -52,10 +57,12 @@ def build_job(**overrides) -> JobRecord:
 
 
 def repository(tmp_path: Path) -> SQLiteRepository:
+    """Executa a rotina repository deste modulo."""
     return SQLiteRepository(db_path=str(tmp_path / "career.db"))
 
 
 def test_professional_profile_crud(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para professional profile crud."""
     repo = repository(tmp_path)
     service = ProfileService(repo)
 
@@ -66,6 +73,7 @@ def test_professional_profile_crud(tmp_path: Path) -> None:
 
 
 def test_job_search_config_crud(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para job search config crud."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
 
@@ -83,6 +91,7 @@ def test_job_search_config_crud(tmp_path: Path) -> None:
 
 
 def test_job_analysis_returns_valid_schema(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para job analysis returns valid schema."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     job = build_job()
@@ -95,6 +104,7 @@ def test_job_analysis_returns_valid_schema(tmp_path: Path) -> None:
 
 
 def test_low_fit_job_is_classified_correctly(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para low fit job is classified correctly."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     job = build_job(
@@ -114,6 +124,7 @@ def test_low_fit_job_is_classified_correctly(tmp_path: Path) -> None:
 
 
 def test_high_fit_job_generates_recommendation_and_draft(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para high fit job generates recommendation and draft."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     job = build_job()
@@ -127,6 +138,7 @@ def test_high_fit_job_generates_recommendation_and_draft(tmp_path: Path) -> None
 
 
 def test_irrelevant_news_is_discarded(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para irrelevant news is discarded."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     news = {
@@ -144,6 +156,7 @@ def test_irrelevant_news_is_discarded(tmp_path: Path) -> None:
 
 
 def test_relevant_news_generates_draft(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para relevant news generates draft."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     news = repo.create_news_item(
@@ -164,6 +177,7 @@ def test_relevant_news_generates_draft(tmp_path: Path) -> None:
 
 
 def test_draft_cannot_be_published_without_approval(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para draft cannot be published without approval."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     draft = ContentPipeline(repo).generate_manual_draft(profile["id"], "Python em suporte tecnico", "Python, SQL e automacao")
@@ -173,6 +187,7 @@ def test_draft_cannot_be_published_without_approval(tmp_path: Path) -> None:
 
 
 def test_approved_content_can_be_copied_and_logged(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para approved content can be copied and logged."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     draft = ContentPipeline(repo).generate_manual_draft(profile["id"], "RAG aplicado", "RAG, chatbots e processos reais")
@@ -187,6 +202,7 @@ def test_approved_content_can_be_copied_and_logged(tmp_path: Path) -> None:
 
 
 def test_ai_execution_log_is_created(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para ai execution log is created."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
 
@@ -198,6 +214,7 @@ def test_ai_execution_log_is_created(tmp_path: Path) -> None:
 
 
 def test_approval_status_transitions(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para approval status transitions."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     draft = ContentPipeline(repo).generate_manual_draft(profile["id"], "FastAPI", "APIs e backend")
@@ -211,6 +228,7 @@ def test_approval_status_transitions(tmp_path: Path) -> None:
 
 
 def test_linkedin_automation_requires_manual_approval(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para linkedin automation requires manual approval."""
     repo = repository(tmp_path)
     profile = repo.get_default_profile()
     draft = ContentPipeline(repo).generate_manual_draft(profile["id"], "Networking tecnico", "Mensagem sugerida apenas manual")
@@ -220,6 +238,7 @@ def test_linkedin_automation_requires_manual_approval(tmp_path: Path) -> None:
 
 
 def test_multi_profile_configs_work(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para multi profile configs work."""
     repo = repository(tmp_path)
     service = ProfileService(repo)
     finance = service.create_profile({"name": "Joao - Financeiro", "area": "Financeiro", "primary_skills": "Excel, BI"})
@@ -233,6 +252,7 @@ def test_multi_profile_configs_work(tmp_path: Path) -> None:
 
 
 def test_search_is_not_limited_to_tech_profile(tmp_path: Path) -> None:
+    """Valida o comportamento esperado para search is not limited to tech profile."""
     repo = repository(tmp_path)
     profile = ProfileService(repo).create_profile(
         {

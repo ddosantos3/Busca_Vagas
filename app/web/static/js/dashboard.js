@@ -1,3 +1,5 @@
+// Controla a experiencia do dashboard principal de vagas no navegador.
+// Este arquivo busca dados da API, renderiza tabela/detalhes e dispara buscas manuais.
 const refs = {
   shell: document.getElementById("appShell"),
   filtersForm: document.getElementById("filtersForm"),
@@ -28,6 +30,9 @@ const state = {
   activeRunId: refs.shell?.dataset.lastRunId || "",
 };
 
+/**
+ * Garante que todos os elementos HTML esperados existem antes de ligar eventos.
+ */
 function ensureRequiredRefs() {
   const required = [
     "shell",
@@ -50,6 +55,9 @@ function ensureRequiredRefs() {
   }
 }
 
+/**
+ * Formata datas da API no padrao brasileiro para exibicao no dashboard.
+ */
 function formatDate(value) {
   if (!value) return "--";
   return new Intl.DateTimeFormat("pt-BR", {
@@ -58,6 +66,9 @@ function formatDate(value) {
   }).format(new Date(value));
 }
 
+/**
+ * Escapa texto dinamico antes de inserir no HTML, evitando markup acidental.
+ */
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -66,16 +77,25 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
+/**
+ * Atualiza o indicador visual de quantas fontes podem ser consultadas.
+ */
 function updateSelectedSourcesCount() {
   const availableSources = Math.max((refs.sourceFilter?.options.length || 1) - 1, 0);
   refs.selectedSourcesCount.textContent = String(availableSources);
 }
 
+/**
+ * Mostra o estado da ultima busca com tom visual de sucesso, aviso ou erro.
+ */
 function setRunSummary(message, tone = "idle") {
   refs.lastRunSummary.dataset.state = tone;
   refs.lastRunSummary.textContent = message;
 }
 
+/**
+ * Executa uma chamada HTTP e converte a resposta em JSON validado.
+ */
 async function fetchJson(url, options) {
   const response = await fetch(url, options);
   if (!response.ok) {
@@ -85,6 +105,9 @@ async function fetchJson(url, options) {
   return response.json();
 }
 
+/**
+ * Monta os parametros da API a partir dos filtros atuais da tela.
+ */
 function currentFilters() {
   if (!state.activeRunId) {
     return null;
@@ -111,15 +134,24 @@ function currentFilters() {
   return params;
 }
 
+/**
+ * Renderiza uma linha unica quando a tabela nao possui dados para exibir.
+ */
 function setEmptyTable(message) {
   refs.jobsTableBody.innerHTML = `<tr><td colspan="5" class="table-empty">${escapeHtml(message)}</td></tr>`;
 }
 
+/**
+ * Volta o painel lateral para o estado inicial sem vaga selecionada.
+ */
 function resetDetail() {
   refs.jobDetail.innerHTML = "Selecione uma vaga para ver publicacao, site real, remoto BR e abrir a oportunidade no site original.";
   refs.jobDetail.classList.add("empty-state");
 }
 
+/**
+ * Atualiza os cards de metricas apos carregar ou executar uma busca.
+ */
 function updateRunMetrics({ total = 0, endedAt = null, statusMessage = null, summaryMessage = null, tone = "idle" }) {
   refs.metricCaptured.textContent = String(total);
   refs.lastUpdatedLabel.textContent = formatDate(endedAt);
@@ -128,6 +160,9 @@ function updateRunMetrics({ total = 0, endedAt = null, statusMessage = null, sum
   }
 }
 
+/**
+ * Desenha as linhas da tabela com as vagas retornadas pela API.
+ */
 function renderJobsPayload(payload) {
   state.total = payload.total;
   refs.metricCaptured.textContent = String(payload.total);
@@ -168,6 +203,9 @@ function renderJobsPayload(payload) {
   });
 }
 
+/**
+ * Busca vagas da rodada ativa aplicando pagina, ordenacao e filtros.
+ */
 async function loadJobs() {
   const params = currentFilters();
   if (!params) {
@@ -187,6 +225,9 @@ async function loadJobs() {
   }
 }
 
+/**
+ * Carrega os detalhes de uma vaga especifica e preenche o painel lateral.
+ */
 async function loadJob(jobHash) {
   state.selectedJobHash = jobHash;
   const job = await fetchJson(`/api/jobs/${jobHash}`);
@@ -214,6 +255,9 @@ async function loadJob(jobHash) {
   `;
 }
 
+/**
+ * Aplica na interface o retorno de uma nova execucao de pipeline.
+ */
 function applyRunResponse(payload) {
   state.activeRunId = payload.run_id;
   refs.shell.dataset.lastRunId = payload.run_id;
@@ -235,6 +279,9 @@ function applyRunResponse(payload) {
   }
 }
 
+/**
+ * Valida o termo digitado e inicia uma busca manual de vagas.
+ */
 async function triggerSearch() {
   const query = refs.searchQueryInput.value.trim();
 
@@ -262,6 +309,9 @@ async function triggerSearch() {
   }
 }
 
+/**
+ * Registra handlers de formulario, paginacao, ordenacao e busca.
+ */
 function attachEvents() {
   refs.filtersForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -302,6 +352,9 @@ function attachEvents() {
   });
 }
 
+/**
+ * Inicializa o dashboard assim que o modulo JavaScript e carregado.
+ */
 async function init() {
   ensureRequiredRefs();
   attachEvents();

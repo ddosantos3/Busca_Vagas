@@ -1,3 +1,5 @@
+"""Declara modelos Pydantic que representam vagas, execucoes e resumo do dashboard."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -9,6 +11,7 @@ from app.domain.enums import ContactStatus, JobStatus, RunStatus
 
 
 class ScoreBreakdownItem(BaseModel):
+    """Representa ScoreBreakdownItem dentro da arquitetura do projeto."""
     rule_id: str
     label: str
     points: int
@@ -16,6 +19,7 @@ class ScoreBreakdownItem(BaseModel):
 
 
 class JobRecord(BaseModel):
+    """Representa JobRecord dentro da arquitetura do projeto."""
     job_hash: str
     source_name: str
     source_label: str
@@ -61,6 +65,7 @@ class JobRecord(BaseModel):
 
 
 class SourceCollectionResult(BaseModel):
+    """Contrato de saida estruturada para o resultado de SourceCollectionResult."""
     source_name: str
     status: RunStatus
     jobs: list[JobRecord] = Field(default_factory=list)
@@ -70,6 +75,7 @@ class SourceCollectionResult(BaseModel):
 
 
 class RunCounts(BaseModel):
+    """Representa RunCounts dentro da arquitetura do projeto."""
     collected: int = 0
     unique_jobs: int = 0
     valid_jobs: int = 0
@@ -79,6 +85,7 @@ class RunCounts(BaseModel):
 
 
 class PipelineRun(BaseModel):
+    """Representa PipelineRun dentro da arquitetura do projeto."""
     run_id: str
     trigger: str
     started_at: datetime
@@ -92,6 +99,7 @@ class PipelineRun(BaseModel):
 
 
 class DashboardSummary(BaseModel):
+    """Representa DashboardSummary dentro da arquitetura do projeto."""
     totals: dict[str, int]
     by_source: list[dict[str, Any]]
     by_level: list[dict[str, Any]]

@@ -10,3 +10,5 @@
 - Usar `app_settings` para configuracoes estrategicas de noticias e conteudo que ainda nao exigem tabela dedicada.
 - Adicionar `pytest.ini` com `-s` porque a captura padrao do pytest falha neste mount Windows/WSL antes da coleta.
 - Expor exportacoes via `/api/career/export/{entity}?format=json|csv|markdown|xlsx`.
+- Documentar funcoes com docstrings para manter introspeccao Python e ajudar manutencao sem alterar comportamento.
+- Usar comentarios de bloco em templates/CSS/JS para explicar areas da interface sem poluir cada linha visual.

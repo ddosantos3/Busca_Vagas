@@ -1,7 +1,9 @@
+{# Tela de revisao, edicao e aprovacao de rascunhos human-in-the-loop. #}
 {% extends "career_base.html" %}
 {% set heading = "Rascunhos LinkedIn" %}
 {% block content %}
 <section class="panel table-panel">
+  {# Filtros rapidos ajudam a revisar todos os rascunhos ou apenas um status. #}
   <div class="panel-head">
     <h2>Rascunhos</h2>
     <div class="table-actions">
@@ -12,6 +14,7 @@
   </div>
   <div class="draft-list">
     {% for draft in drafts %}
+    {# Cada rascunho pode ser editado antes de aprovar, copiar ou publicar por API oficial. #}
     <article class="draft-item">
       <div class="panel-head">
         <div>

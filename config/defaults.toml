@@ -1,32 +1,54 @@
+# Configuracoes padrao do produto e limites globais.
 [app]
+# Nome exibido no dashboard e usado em metadados.
 project_name = "Career Growth Copilot"
+# Fuso horario usado para datas de coleta, logs e scheduler.
 default_timezone = "America/Sao_Paulo"
+# Janela padrao para considerar vagas recentes.
 lookback_hours = 48
+# Score minimo tradicional para manter vagas no fluxo legado.
 min_score_to_keep = 7
+# Limite de resultados por fonte em cada rodada.
 max_results_per_source = 40
+# Quantidade padrao de oportunidades destacadas no dashboard.
 manual_top_limit = 10
 
+# Configuracao do agendador opcional.
 [scheduler]
+# Cron padrao para execucoes recorrentes quando o scheduler estiver ligado.
 cron = "0 */2 * * *"
+# Janelas em que execucoes podem ser priorizadas.
 priority_windows = ["07:00-09:00", "18:00-22:00"]
 
+# Flags e limites especificos da camada Career Growth Copilot.
 [career_copilot]
+# Permite analises e geracoes com IA/heuristica.
 enable_ai_analysis = true
+# Mantem publicacao LinkedIn desligada por padrao.
 enable_linkedin_publishing = false
+# Obriga revisao humana antes de qualquer acao externa.
 approval_required = true
+# Plataforma padrao dos rascunhos criados.
 default_platform = "linkedin"
+# Score minimo sugerido para disparar analise de vaga com IA.
 min_job_score_for_ai = 70
+# Score minimo de noticia para gerar post como rascunho.
 min_news_score_for_post = 70
+# Limite de hashtags por conteudo gerado.
 max_hashtags = 6
+# Usa botao/copiar manual quando API oficial nao existe.
 manual_mode_when_api_unavailable = true
 
+# Palavras-chave usadas pela busca manual e pelos coletores.
 [search]
+# Termos principais da busca padrao.
 core_keywords = [
   "Analista de Suporte",
   "Suporte Tecnico",
   "Service Desk",
   "Help Desk",
 ]
+# Termos long tail que ampliam a busca para oportunidades correlatas.
 long_tail_keywords = [
   "Suporte a Sistemas",
   "Suporte ERP",
@@ -37,6 +59,7 @@ long_tail_keywords = [
   "Customer Success Tecnico",
 ]
 
+# Sinonimos ajudam o filtro a reconhecer variacoes dos termos de busca.
 [search.synonyms]
 "Analista de Suporte" = ["analista suporte", "analista de suporte tecnico", "suporte tecnico analista"]
 "Suporte Tecnico" = ["suporte técnico", "technical support", "it support", "tech support"]
@@ -50,22 +73,38 @@ long_tail_keywords = [
 "Analista de Implantacao" = ["analista de implantação", "implantacao de sistemas", "implantação de sistemas"]
 "Customer Success Tecnico" = ["customer success técnico", "technical customer success", "implementation specialist"]
 
+# Regras de aprovacao/descarte antes do score tradicional.
 [filters]
+# Exige vagas remotas por padrao.
 require_remote = true
+# Controla se vagas hibridas podem passar no filtro.
 allow_hybrid = false
+# Termos gerais que indicam trabalho remoto.
 remote_terms = ["remoto", "remote", "home office", "work from home", "100% remoto"]
+# Termos que indicam remoto com contexto Brasil.
 remote_br_terms = ["brasil", "brazil", "remoto brasil", "remote brazil", "sao paulo", "rio de janeiro", "minas gerais"]
+# Termos que indicam aderencia ao mercado brasileiro.
 brazil_context_terms = ["brasil", "brazil", "portugues", "português", "sao paulo", "rio de janeiro", "curitiba", "bh", "clt", "pj"]
+# Sinais de texto em portugues usados para validar contexto.
 language_hints_pt = ["vaga", "analista", "suporte", "atendimento", "responsabilidades", "requisitos", "desejavel", "desejável", "empresa"]
+# Senioridades que devem ser excluidas no fluxo legado.
 excluded_seniority_terms = ["junior", "júnior", "trainee", "estagio", "estágio", "estagiario", "estagiário", "aprendiz"]
+# Termos que reduzem aderencia ao objetivo atual.
 negative_terms = ["call center", "sac", "atendimento receptivo"]
+# Senioridades preferidas para pontuacao positiva.
 preferred_seniority_terms = ["pleno", "sênior", "senior", "especialista", "coordenador", "lead", "lider", "líder"]
 
+# Regras de pontuacao tradicional das vagas.
 [score]
+# Score minimo esperado apos regras tradicionais.
 min_score = 7
+# Janela em horas para bonus de recencia.
 freshness_hours = 24
+# Empresas que recebem bonus no score tradicional.
 preferred_companies = ["Robert Half", "Michael Page"]
+# Categorias de fonte que tendem a ser mais relevantes.
 preferred_source_categories = ["startup", "tech", "consultoria"]
+# Palavras que indicam menor competicao ou maior alinhamento.
 low_competition_keywords = [
   "suporte erp",
   "suporte n2",
@@ -77,13 +116,20 @@ low_competition_keywords = [
   "customer success técnico",
 ]
 
+# Peso de cada regra no score tradicional.
 [score.weights]
+# Bonus por vaga publicada nas ultimas 24h.
 recent_24h = 3
+# Bonus por contexto estrategico da fonte.
 strategic_context = 2
+# Bonus por remoto no Brasil.
 remote_br = 2
+# Bonus por senioridade alvo.
 target_seniority = 3
+# Bonus por palavras de baixa competicao.
 low_competition = 3
 
+# Fonte publica do LinkedIn em modo permitido/best-effort.
 [[sources]]
 name = "linkedin"
 label = "LinkedIn"
@@ -94,6 +140,7 @@ enabled = true
 mode = "public"
 supports_detail = true
 
+# Fonte GeekHunter em modo publico.
 [[sources]]
 name = "geekhunter"
 label = "GeekHunter"
@@ -104,6 +151,7 @@ enabled = true
 mode = "public"
 supports_detail = true
 
+# Fonte restrita mantida sem bypass de autenticacao.
 [[sources]]
 name = "otta"
 label = "Otta / Welcome to the Jungle"
@@ -114,6 +162,7 @@ enabled = true
 mode = "restricted"
 supports_detail = false
 
+# Fonte restrita mantida sem bypass de autenticacao.
 [[sources]]
 name = "wellfound"
 label = "Wellfound"
@@ -124,6 +173,7 @@ enabled = true
 mode = "restricted"
 supports_detail = false
 
+# Fonte publica de vagas remotas em modo best-effort.
 [[sources]]
 name = "remotar"
 label = "Remotar"
@@ -134,6 +184,7 @@ enabled = true
 mode = "public"
 supports_detail = false
 
+# Fonte publica/consultoria com enriquecimento permitido.
 [[sources]]
 name = "roberthalf"
 label = "Robert Half"
@@ -144,6 +195,7 @@ enabled = true
 mode = "public"
 supports_detail = true
 
+# Fonte publica/consultoria com enriquecimento permitido.
 [[sources]]
 name = "michaelpage"
 label = "Michael Page"

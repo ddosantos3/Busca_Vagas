@@ -1,3 +1,5 @@
+"""Inicializa a aplicacao FastAPI, registra servicos globais e monta arquivos estaticos."""
+
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
@@ -22,6 +24,7 @@ from app.services.scheduler import SchedulerService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Executa a rotina lifespan deste modulo."""
     ensure_runtime_directories()
     configure_logging()
     config = get_app_config()

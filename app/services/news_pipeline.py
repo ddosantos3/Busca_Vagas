@@ -1,3 +1,5 @@
+"""Modulo app/services/news_pipeline.py do projeto Busca_Vagas/Career Growth Copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -8,17 +10,20 @@ from app.repositories.sqlite import SQLiteRepository
 
 
 class NewsPipeline:
+    """Pipeline que orquestra etapas de NewsPipeline."""
     def __init__(
         self,
         repository: SQLiteRepository,
         orchestrator: CareerOrchestrator | None = None,
         source_reader: NewsSourceReader | None = None,
     ) -> None:
+        """Funcao interna que apoia news_pipeline em init."""
         self.repository = repository
         self.orchestrator = orchestrator or CareerOrchestrator()
         self.source_reader = source_reader or NewsSourceReader()
 
     def classify_news(self, news_id: int, profile_id: int, search_config_id: int | None = None) -> dict[str, Any]:
+        """classifica classify news usando as regras do dominio."""
         news = self.repository.get_news_item(news_id)
         profile = self.repository.get_professional_profile(profile_id)
         if not news:
@@ -79,6 +84,7 @@ class NewsPipeline:
         return {"news": updated, "content_draft": draft, "intelligence": intelligence.model_dump(mode="json")}
 
     def collect_from_configured_sources(self, profile_id: int, limit_per_source: int = 10) -> list[dict[str, Any]]:
+        """coleta dados externos e normaliza o resultado para o sistema."""
         collected: list[dict[str, Any]] = []
         for source in self.repository.list_source_configs(active_only=True):
             if str(source.get("source_type") or "").lower() not in {"rss", "url manual", "manual", "url"}:
